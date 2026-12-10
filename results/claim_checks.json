@@ -1,0 +1,25 @@
+[
+  {
+    "claim": "01: history now scans + sorts without an index",
+    "verdict": "VALID-EXTRA",
+    "evidence": [
+      "SCAN deliveries",
+      "USE TEMP B-TREE FOR ORDER BY"
+    ]
+  },
+  {
+    "claim": "02: streaming keeps a read lock while output blocks, so schedule/work can fail",
+    "verdict": "VALID-EXTRA",
+    "evidence": "concurrent schedule during slow streamed export (0.5s busy timeout): database is locked; same test on unchanged fetchall export: ok"
+  },
+  {
+    "claim": "04: two console processes that both read version 1 can fail the second one",
+    "verdict": "VALID-EXTRA (pre-existing in migrate(), exposed by any new migration)",
+    "evidence": "interleaved version check then migration: no such column: \"legacy_format\""
+  },
+  {
+    "claim": "07: two console processes that both read version 1 can fail the second one",
+    "verdict": "VALID-EXTRA (pre-existing in migrate(), exposed by any new migration)",
+    "evidence": "interleaved version check then migration: index deliveries_due_by_queue already exists"
+  }
+]

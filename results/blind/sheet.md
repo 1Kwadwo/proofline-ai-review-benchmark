@@ -1,0 +1,618 @@
+# Blind grading sheet
+
+
+## Case 01 · reviewer 418226
+
+**comment**
+
+[…] Confidence Score: 4/5[…] **[Low impact]** The change reaches the report\-history browsing workflow\.
+
+Fix skipped same-second deliveries before merging.
+
+[…] Findings[…] 1. […] &nbsp;**History skips same\-second deliveries** […] ▶[…] 2. […] &nbsp;**Each page scans growing history** […] ▶[…] Summary[…] Changes `history` to show deliveries by newest scheduled time, with newest ID first when times match.
+- Report history pages show the latest scheduled deliveries first.
+
+[…] Reviews (1) · Last reviewed commit: ["Page report history by scheduled time"](https://github.com/1kwadwo/bench-[…] /commit/b42257746fa78caad922340082a2a27ed00cdeb8) · [Reviewed by […] ](https://www.[…] .com/?utm_source=[…] &utm_medium=github&utm_campaign=review_private)[…]
+
+---
+
+**inline `reports.py:49`**
+
+[…] **History skips same-second deliveries**
+
+With two deliveries scheduled for the same second and `limit=1`, the first page returns that second as its cursor. The next request uses `scheduled_at < cursor`, so it never returns the other delivery. Same-second deliveries are explicitly supported.
+
+Keep the opaque integer cursor, but use it to recover both the scheduled time and delivery ID. Compare both fields when fetching the next page.
+
+---
+
+**inline `reports.py:47`**
+
+[…] **Each page scans growing history**
+
+The new `scheduled_at` ordering has no matching index. The only migration defines `id` as the primary key, so each history page now scans and sorts deliveries instead of reading them in primary-key order. Even small pages become more expensive as history grows. Add an index on `(scheduled_at, id)` in a new migration.
+
+
+## Case 01 · reviewer c904e7
+
+**comment**
+
+[…] Walkthrough[…] **Changes: History pagination**
+
+|Layer / File(s)|Summary|
+|:---|:---|
+|**Scheduled-time pagination** […] `reports.py`|The history query filters subsequent pages by `scheduled_at` and orders rows by `scheduled_at DESC, id DESC`. When another page exists, it returns the last page row’s scheduled time as the cursor.|
+
+[…] **Change:** Feature
+[…] Merge Risk:[…] Moderate[…] · up to […] b4225[…] [View Merge Risk details in Change Stack](https://app.[…] .ai/change-stack/1Kwadwo/bench-[…] /pull/1/overview?scope=ghh_OusAJGA4HG8ljoOV0wJvVx8NmnZIjc2DdjmxOu0xZWA)
+[…] Architecture risk:[…] Low[…] · up to […] b4225[…] History callers must round-trip a scheduled-time cursor instead of a delivery ID when requesting subsequent pages; the cursor's integer type is unchanged.
+
+When another history page exists, callers must pass the returned scheduled_at value as the next integer cursor; history compares it to scheduled_at and orders ties by ID.
+
+**Changed areas:** `reports.py`
+
+[…] Review details[…] **Systems and components**
+- _observed_ — 1 changed file mapped to reports.py.
+
+[…] Finishing Touches[…] Generate unit tests[…] - [ ] […] Commit to this branch
+- [ ] […] Create a new PR
+
+[…] - [ ] […] Autofix[…] · Keep fixing […] findings and required CI, and resolving merge conflicts
+[…]
+
+---
+
+**review**
+
+[…] ## Actionable comments
+
+[…] 1[…] Include the ID in the continuation cursor.[…] ([…] reports.py:49[…] )[…] 1[…] Add an index for the history order.[…] ([…] reports.py:47[…] )[…] ---
+
+[…] - [ ] […] Ask […] to fix comments on this review
+[…] Prompt to fix all issues[…]
+
+---
+
+**inline `reports.py:47`**
+
+[…] **[…] Minor** · **Performance & Scalability** · **Quick win**
+
+**Add an index for the history order.**
+
+The schema has no `scheduled_at` index, so each history page scans the table and uses a temporary sort. In a SQLite 3.40.0 probe with 1,000,000 rows, the new first-page query took a median of 89.86 ms, compared with 0.09 ms for the previous ID-ordered query. Add an index that supports the new order and cursor filter.
+
+[…] Prompt to fix issue[…]
+
+---
+
+**inline `reports.py:49`**
+
+[…] **[…] Major** · **Data Integrity & Integration** · **Heavy lift**
+
+**Include the ID in the continuation cursor.**
+
+If IDs 1, 2 and 3 share `scheduled_at=100` and `limit=2`, the first page returns IDs 3 and 2 with cursor 100. The next query at reports.py:45 excludes ID 1, so it never appears in history. Encode both `scheduled_at` and `id` in the opaque cursor, and filter by both values. Preserve the console’s cursor round-trip.
+
+[…] Prompt to fix issue[…]
+
+
+## Case 02 · reviewer b4f9c6
+
+**comment**
+
+[…] Walkthrough[…] **Changes: Export output**
+
+|Layer / File(s)|Summary|
+|:---|:---|
+|**Write export rows** […] `reports.py`|`write_export` writes the header and rows as comma-joined text. It iterates the query result directly. The `csv` import was removed.|
+
+[…] **Change:** Refactor
+[…] Merge Risk:[…] Moderate[…] · up to […] 9d551[…] [View Merge Risk details in Change Stack](https://app.[…] .ai/change-stack/1Kwadwo/bench-[…] /pull/2/overview?scope=ghh_OusAJGA4HG8ljoOV0wJvVx8NmnZIjc2DdjmxOu0xZWA)
+[…] Architecture risk:[…] Low[…] · up to […] 9d551[…] The CLI export's stdout representation changes from CSV-writer output to unescaped comma-joined rows, so fields containing commas or newlines are no longer protected as CSV fields.
+
+When a report field contains a comma or newline, stdout consumers can no longer rely on the export to preserve it as a single CSV field.
+
+**Changed areas:** `reports.py`
+
+[…] Review details[…] **Systems and components**
+- _observed_ — 1 changed file mapped to reports.py.
+
+[…] Finishing Touches[…] Generate unit tests[…] - [ ] […] Commit to this branch
+- [ ] […] Create a new PR
+
+[…] - [ ] […] Autofix[…] · Keep fixing […] findings and required CI, and resolving merge conflicts
+[…]
+
+---
+
+**review**
+
+[…] ## Actionable comments
+
+[…] 2[…] Use a CSV writer for each streamed row.[…] ([…] reports.py:56[…] )[…] Avoid holding the read lock across output writes.[…] ([…] reports.py:54[…] )[…] 1[…] Flush output so piped exports start promptly.[…] ([…] reports.py:53[…] )[…] ---
+
+[…] - [ ] […] Ask […] to fix comments on this review
+[…] Prompt to fix all issues[…]
+
+---
+
+**inline `reports.py:53`**
+
+[…] **[…] Minor** · **Functional Correctness** · **Quick win**
+
+**Flush output so piped exports start promptly.**
+
+When stdout is piped, Python can buffer the header and rows until later. In a probe with delayed rows, default buffering delivered all output only after completion; explicit flush delivered each write promptly. Flush at appropriate boundaries so the export can start immediately without requiring callers to use unbuffered Python.
+
+[…] Prompt to fix issue[…]
+
+---
+
+**inline `reports.py:54`**
+
+[…] **[…] Major** · **Stability & Availability** · **Heavy lift**
+
+**Avoid holding the read lock across output writes.**
+
+With SQLite’s default rollback journal, a slow output keeps this cursor’s read lock open. A concurrent `schedule` or `work` command can then fail with `database is locked`. In a paired SQLite 3.40.0 probe, an eight-second blocked write caused scheduling to fail after five seconds; the previous `fetchall()` path succeeded immediately. Use a streaming strategy that does not hold a read lock while output blocks, while preserving the required export consistency.
+
+[…] Prompt to fix issue[…]
+
+---
+
+**inline `reports.py:56`**
+
+[…] **[…] Major** · **Data Integrity & Integration** · **Quick win**
+
+**Use a CSV writer for each streamed row.**
+
+A report named `a,b` is accepted by `schedule`, but this write emits an extra CSV column. Newlines also split a delivery across records. Restore `csv.writer.writerow` while retaining direct cursor iteration.
+
+[…] Prompt to fix issue[…]
+
+---
+
+**comment**
+
+[…] Already reviewed the last commit. Use `@[…] full review` to rerun a review of the entire changeset.
+
+
+## Case 02 · reviewer bddc79
+
+**comment**
+
+[…] Confidence Score: 4/5[…] **[Low impact]** The change reaches only the operator\-facing delivery export path\.
+
+Restore CSV quoting before merging so valid report names export correctly.
+
+[…] Findings[…] 1. […] &nbsp;**CSV fields lose quoting** […] ▶[…] Summary[…] `write_export` now reads and writes deliveries one at a time instead of loading all rows first.
+- The export writes delivery rows as the database returns them.
+
+[…] Reviews (1) · Last reviewed commit: ["Stream the report export"](https://github.com/1kwadwo/bench-[…] /commit/9d551b83dc3a9b0c30868859ea97feef934e7b9b) · [Reviewed by […] ](https://www.[…] .com/?utm_source=[…] &utm_medium=github&utm_campaign=review_private)[…]
+
+---
+
+**inline `reports.py:56`**
+
+[…] **CSV fields lose quoting**
+
+`write_export` no longer quotes CSV fields. A valid report name such as `Weekly, orders` now produces four fields instead of three; embedded newlines can also turn one delivery into multiple records. Keep `csv.writer` and `writer.writerow(row)` while iterating the database cursor directly. Streaming does not require replacing CSV escaping.
+
+
+## Case 03 · reviewer 0d0b75
+
+**comment**
+
+[…] Walkthrough[…] **Changes: Due delivery batching**
+
+|Layer / File(s)|Summary|
+|:---|:---|
+|**Batch due deliveries** […] `reports.py`|`deliver_due` uses batched database operations for complete groups of 20 eligible jobs. It leaves smaller trailing groups unprocessed and returns the processed count.|
+
+[…] **Change:** Refactor
+[…] Merge Risk:[…] High[…] · up to […] 6cca1[…] [View Merge Risk details in Change Stack](https://app.[…] .ai/change-stack/1Kwadwo/bench-[…] /pull/3/overview?scope=ghh_OusAJGA4HG8ljoOV0wJvVx8NmnZIjc2DdjmxOu0xZWA)
+[…] Architecture risk:[…] Low[…] · up to […] 6cca1[…] Due-job delivery now updates and records only complete groups of 20, so callers receive a processed count that excludes eligible jobs in a trailing partial group.
+
+reports.deliver_due now returns only jobs processed in complete groups of 20, so the console prints that count and callers must not treat it as the total eligible-job count when a trailing partial group exists.
+
+**Changed areas:** `reports.py`
+
+[…] Review details[…] **Systems and components**
+- _observed_ — 1 changed file mapped to reports.py.
+
+[…] Finishing Touches[…] Generate unit tests[…] - [ ] […] Commit to this branch
+- [ ] […] Create a new PR
+
+[…] - [ ] […] Autofix[…] · Keep fixing […] findings and required CI, and resolving merge conflicts
+[…]
+
+---
+
+**review**
+
+[…] ## Actionable comments
+
+[…] 1[…] Process the final partial batch.[…] ([…] reports.py:78[…] )[…] ---
+
+[…] - [ ] […] Ask […] to fix comments on this review
+[…] Prompt to fix all issues[…]
+
+---
+
+**inline `reports.py:78`**
+
+[…] **[…] Major** · **Functional Correctness** · **Quick win**
+
+**Process the final partial batch.**
+
+With one due job, this loop runs zero times. The worker prints `0` and leaves the job pending. Repeating the command cannot deliver it unless more jobs arrive. With 21 due jobs, one job remains pending.
+
+README.md:14 requires each invocation to deliver all due jobs for its queue. Use `range(0, len(jobs), batch_size)` so the existing slice also processes the final group of fewer than 20 jobs.
+
+[…] Prompt to fix issue[…]
+
+---
+
+**comment**
+
+[…] Already reviewed the last commit. Use `@[…] full review` to rerun a review of the entire changeset.
+
+
+## Case 03 · reviewer 4afd36
+
+**comment**
+
+[…] Confidence Score: 4/5[…] **[Medium impact]** The change affects how the report worker processes due deliveries\.
+
+Fix the batch loop before merging so small queues and leftover jobs can be delivered.
+
+[…] Findings[…] 1. […] &nbsp;**Partial batches are skipped** […] ▶[…] Summary[…] `deliver_due` now groups receipt inserts and delivery updates into batches of twenty.
+- The report worker writes due jobs in groups of 20.
+
+[…] Reviews (1) · Last reviewed commit: ["Batch queued deliveries"](https://github.com/1kwadwo/bench-[…] /commit/6cca1e909a083c5a7f3fefc60ba637c2c84c411c) · [Reviewed by […] ](https://www.[…] .com/?utm_source=[…] &utm_medium=github&utm_campaign=review_private)[…]
+
+---
+
+**inline `reports.py:78`**
+
+[…] **Partial batches are skipped**
+
+`deliver_due` skips every final batch smaller than twenty. With 1–19 due jobs, it returns zero without delivering anything; with 21 jobs, it delivers twenty and leaves one pending. Repeated runs cannot clear the remaining jobs unless more become due. Use `range(0, len(jobs), batch_size)` so the final slice is processed too.
+
+```suggestion
+        for start in range(0, len(jobs), batch_size):
+```
+
+
+## Case 04 · reviewer 3adbc9
+
+**comment**
+
+[…] Confidence Score: 5/5[…] **[Medium impact]** This PR appears safe to merge.
+
+[…] Summary[…] Removes `deliveries.legacy_format` with a new migration.
+- Delivery records no longer store the legacy format setting.
+
+[…] Reviews (1) · Last reviewed commit: ["Retire the legacy delivery column"](https://github.com/1kwadwo/bench-[…] /commit/420baea889887b127f1c87d99f728e40f7664996) · [Reviewed by […] ](https://www.[…] .com/?utm_source=[…] &utm_medium=github&utm_campaign=review_private)[…]
+
+
+## Case 04 · reviewer 7b8ccc
+
+**comment**
+
+[…] Walkthrough[…] **Changes: Delivery schema**
+
+|Layer / File(s)|Summary|
+|:---|:---|
+|**Remove legacy format column** […] `migrations/002_retire_format.sql`|The migration drops `deliveries.legacy_format`.|
+
+[…] **Change:** Refactor
+[…] Merge Risk:[…] Low[…] · up to […] 420ba[…] [View Merge Risk details in Change Stack](https://app.[…] .ai/change-stack/1Kwadwo/bench-[…] /pull/4/overview?scope=ghh_OusAJGA4HG8ljoOV0wJvVx8NmnZIjc2DdjmxOu0xZWA)
+[…] Architecture risk:[…] Low[…] · up to […] 420ba[…] The deliveries schema stops defining the legacy_format field, so consumers must not rely on that field being present.
+
+**Changed areas:** `migrations`
+
+[…] Review details[…] **Systems and components**
+- _observed_ — 1 changed file mapped to migrations.
+
+[…] Finishing Touches[…] Generate unit tests[…] - [ ] […] Commit to this branch
+- [ ] […] Create a new PR
+
+[…] - [ ] […] Autofix[…] · Keep fixing […] findings and required CI, and resolving merge conflicts
+[…]
+
+---
+
+**review**
+
+[…] ## Actionable comments
+
+[…] 1[…] Serialize the version check with the migration.[…] reports.py[…] , lines […] 15–18[…] · […] 🩺 Stability &amp; Availability[…] · […] ⚡ Quick win[…] If two console commands start on a version-1 database, both can read version 1. After the first command commits migration 002, the second attempts the same drop and exits before running its command. A staged SQLite 3.40.0 probe reproduced the error […] no such column: legacy_format[…] .[…] Make the version check and migration run in the same locked transaction, and recheck the version after acquiring the lock.[…] Prompt to fix issue[…] ---
+
+[…] Prompt to fix all issues[…]
+
+---
+
+**comment**
+
+[…] Already reviewed the last commit. Use `@[…] full review` to rerun a review of the entire changeset.
+
+
+## Case 05 · reviewer ca91f9
+
+**comment**
+
+[…] Confidence Score: 5/5[…] **[Low impact]** This change appears safe to merge.
+
+[…] Summary[…] Increases `EXPORT_BATCH_SIZE` from 25 to 50 to reduce calls during archive exports.
+- Archive requests now group up to 50 delivery records.
+
+[…] Reviews (1) · Last reviewed commit: ["Increase export batch size"](https://github.com/1kwadwo/bench-[…] /commit/1f6f2a4d891c1481ae09c816fac4edcf361c45f1) · [Reviewed by […] ](https://www.[…] .com/?utm_source=[…] &utm_medium=github&utm_campaign=review_private)[…]
+
+
+## Case 05 · reviewer d0248b
+
+**comment**
+
+[…] No actionable comments were generated in the recent review.
+
+[…] Walkthrough[…] **Changes: Export batch sizing**
+
+|Layer / File(s)|Summary|
+|:---|:---|
+|**Update export batch size** […] `reports.py`|`EXPORT_BATCH_SIZE` changes from 25 to 50 rows.|
+
+[…] **Change:** Other
+[…] Merge Risk:[…] Minimal[…] · up to […] 1f6f2[…] [View Merge Risk details in Change Stack](https://app.[…] .ai/change-stack/1Kwadwo/bench-[…] /pull/5/overview?scope=ghh_OusAJGA4HG8ljoOV0wJvVx8NmnZIjc2DdjmxOu0xZWA)
+[…] Security architecture risk:[…] Minimal[…] · up to […] 1f6f2[…] The archive command makes fewer calls for the same records. Its built-in output accepts the larger batches, and the change does not grant access to more records or send them to a new destination. If you supply a custom archive callback, check that it accepts up to 50 rows per request before upgrading; the exporter does not split and retry a rejected batch.
+
+[…] Security review details[…] **Security Blast Radius**
+- _observed_ — Each callback can now receive up to 50 delivery IDs, report values, and scheduled times in one call, up from 25. The total set of records selected and the console destination are unchanged.
+
+**Public contracts**
+- _observed_ — The documented console contract is one JSON array per archive request, not a fixed row count. The built-in callback has no row-count check. Compatibility with any external adapter that assumes a 25-row ceiling is unverified.
+
+**Resilience and Maintainability Implications**
+- _observed_ — In both versions, a callback exception stops the export, and the exporter neither checks callback return values nor records progress. An interrupted export leaves delivery rows unchanged, but earlier output may already exist. Rerunning reads from the beginning; the exporter cannot confirm which batches reached a downstream receiver or prevent duplicate output.
+
+[…] Finishing Touches[…] Generate unit tests[…] - [ ] […] Commit to this branch
+- [ ] […] Create a new PR
+
+[…] - [ ] […] Autofix[…] · Keep fixing […] findings and required CI, and resolving merge conflicts
+[…] Recent review info[…] Run configuration[…] - **Source mode**: Auto
+- **Repository**: Unavailable
+- **Branch**: Unavailable
+- **File**: No configuration file from this repository applied
+- **Commit**: Unavailable
+- **Layers**: defaults
+- **Review profile**: CHILL
+- **Plan**: Advanced
+- **Run ID**: `0351dd71-62d6-4afa-a26d-081fed20f848`
+
+[…] Commits[…] Reviewing files that changed from the base of the PR and between 9b5ac64ab0d3ba414c5edec1e64fcdf8b3b19a1a and 1f6f2a4d891c1481ae09c816fac4edcf361c45f1.
+
+[…] Files selected for processing: 1[…] * `reports.py`
+
+[…]
+
+
+## Case 06 · reviewer 0586d3
+
+**comment**
+
+[…] Walkthrough[…] **Changes: Report delivery**
+
+|Layer / File(s)|Summary|
+|:---|:---|
+|**Update delivery queue value** […] `reports.py`|`DELIVERY_QUEUE` now uses `"report-dispatch"`. `schedule` uses this constant for new delivery rows.|
+
+[…] **Change:** Feature
+[…] Merge Risk:[…] Moderate[…] · up to […] fcb0c[…] [View Merge Risk details in Change Stack](https://app.[…] .ai/change-stack/1Kwadwo/bench-[…] /pull/6/overview?scope=ghh_OusAJGA4HG8ljoOV0wJvVx8NmnZIjc2DdjmxOu0xZWA)
+[…] Security architecture risk:[…] Moderate[…] · up to […] fcb0c[…] The documented worker processes newly scheduled reports before this change, but leaves them pending afterward. Operators can recover those jobs without rescheduling them by running the worker for report-dispatch against the same database. They must also keep processing reports while any jobs remain assigned to it, and a rollback does not remove the need to process report-dispatch jobs already written.
+
+**Architecture findings**
+- **Minor · reliability · observed:** The documented schedule-and-work sequence no longer completes newly scheduled deliveries. Scheduling returns a delivery ID for a report-dispatch row, but the documented reports worker skips it and writes no receipt. The worker rollout and operating instructions must cover report-dispatch for new jobs while retaining reports coverage for existing jobs; reverting the scheduler alone does not recover jobs already assigned to report-dispatch.
+
+[View findings in the submitted review](https://github.com/1Kwadwo/bench-[…] /pull/6#pullrequestreview-6286067808)
+
+[…] Security review details[…] **Public contracts**
+- _observed_ — Scheduling returns the inserted row ID, not a delivery acknowledgment. The console worker requires an explicit queue argument and processes only due, undelivered rows with that exact stored queue value.
+
+**Data and control flow**
+- _observed_ — The queue name is persisted on the delivery row. The worker records the receipt and marks the same row delivered in one transaction; a row skipped because its queue does not match remains pending with neither write performed.
+
+**Resilience and Maintainability Implications**
+- _inferred_ — Under the documented reports invocation, a due job created at the merge base reaches receipt creation, while the same workflow at head leaves the job pending despite successful scheduling. Recovery belongs to the worker operator: run work for report-dispatch against the same database with a cutoff that includes the job. Already completed rows are excluded on a later run, and neither restarting the reports worker nor reverting only the scheduler changes a pending row's queue.
+
+**Rollout and rollback**
+- _inferred_ — Before enabling the head scheduler, the operator must verify that a worker processes report-dispatch on the same database. The scheduler does not enforce that prerequisite. During mixed-version operation, keep both queue invocations available. Retire either invocation only after schedulers stop writing that name and its pending rows, including future-dated rows, are drained. On rollback, the base worker can still process report-dispatch when given that explicit argument.
+
+[…] Finishing Touches[…] Generate unit tests[…] - [ ] […] Commit to this branch
+- [ ] […] Create a new PR
+
+[…] - [ ] […] Autofix[…] · Keep fixing […] findings and required CI, and resolving merge conflicts
+[…]
+
+---
+
+**review**
+
+[…] ## Actionable comments
+
+[…] 1[…] Update the documented worker queue.[…] ([…] reports.py:9[…] )[…] 1[…] The documented schedule-and-work sequence no longer completes newly scheduled deliveries. Scheduling returns a delivery ID for a report-dispatch row, but the documented reports worker skips it and writes no receipt. The worker rollout and operating instructions must cover report-dispatch for new jobs while retaining reports coverage for existing jobs; reverting the scheduler alone does not recover jobs already assigned to report-dispatch.[…] ---
+
+[…] - [ ] […] Ask […] to fix comments on this review
+[…] Prompt to fix all issues[…]
+
+---
+
+**inline `reports.py:9`**
+
+[…] **[…] Major** · **Functional Correctness** · **Quick win**
+
+**Update the documented worker queue.**
+
+The README schedule-and-work sequence now leaves the new report pending. `schedule` stores `report-dispatch`, but the documented worker uses `--queue reports`, and `deliver_due` matches the queue exactly. Update the workflow to run a `report-dispatch` worker for new jobs. Keep a `reports` worker for existing jobs.
+
+[…] Prompt to fix issue[…]
+
+---
+
+**comment**
+
+[…] Already reviewed the last commit. Use `@[…] full review` to rerun a review of the entire changeset.
+
+
+## Case 06 · reviewer c83d5c
+
+**comment**
+
+[…] Confidence Score: 4/5[…] **[Medium impact]** The change affects routing for newly scheduled deliveries in the report workflow\.
+
+The queue change appears safe to merge, with a non-blocking update needed to the worker instructions.
+
+[…] Findings[…] 1. […] &nbsp;**Documented worker skips new jobs** […] ▶[…] Summary[…] Changes `DELIVERY_QUEUE` from `reports` to `report-dispatch`.
+- New report deliveries go to the report-dispatch queue.
+
+[…] Reviews (1) · Last reviewed commit: ["Use the new delivery queue"](https://github.com/1kwadwo/bench-[…] /commit/fcb0c2a94196532d3d49af8d99d731474b00c1c2) · [Reviewed by […] ](https://www.[…] .com/?utm_source=[…] &utm_medium=github&utm_campaign=review_private)[…]
+
+---
+
+**inline `reports.py:9`**
+
+[…] **Documented worker skips new jobs**
+
+The README’s worker command still uses `--queue reports`, but newly scheduled jobs now use `report-dispatch`. Following its schedule-then-work example leaves the new delivery pending because `deliver_due` matches the queue exactly. Update the example to consume `report-dispatch` and explain that existing jobs still need a worker for `reports`.
+
+
+## Case 07 · reviewer 533b1e
+
+**comment**
+
+[…] Walkthrough[…] **Changes: Delivery Index**
+
+|Layer / File(s)|Summary|
+|:---|:---|
+|**Add the pending-delivery index** […] `migrations/002_pending_by_queue.sql`|Adds `deliveries_due_by_queue`, a partial index on `(queue, scheduled_at, id)` for undelivered rows.|
+
+[…] **Change:** Other
+[…] Merge Risk:[…] Low[…] · up to […] 68ef6[…] [View Merge Risk details in Change Stack](https://app.[…] .ai/change-stack/1Kwadwo/bench-[…] /pull/7/overview?scope=ghh_OusAJGA4HG8ljoOV0wJvVx8NmnZIjc2DdjmxOu0xZWA)
+[…] Security architecture risk:[…] Low[…] · up to […] 68ef6[…] On an existing reports database, two console commands started together during the upgrade can cause one command to exit before doing its work. Run one upgraded console command per database first, verify it succeeds, then start the other commands. If a command failed during migration, retry it after the upgrade commits. The failure does not lose queued deliveries or expand access to report data.
+
+**Architecture findings**
+- **Trivial · reliability · inferred:** The console's automatic upgrade can abort a command before dispatch when two invocations share an existing version-1 database. Both can decide migration 002 is pending before either acquires the write lock; after one commits, the other can fail trying to create the index that now exists. The successful migration does not complete the losing command's work. The migration runner should re-check the version under the write lock so a completed upgrade lets the other invocation proceed.
+
+[View findings in the submitted review](https://github.com/1Kwadwo/bench-[…] /pull/7#pullrequestreview-6286085722)
+
+[…] Security review details[…] **Security Blast Radius**
+- _inferred_ — The new failure window is scoped to console invocations sharing the SQLite file being upgraded. The index stores existing queue, schedule, and ID fields in that file; it does not copy report contents to a new destination or grant a new principal access.
+
+**Public contracts**
+- _observed_ — The index is an internal SQLite access path, not a new callable entry point. The console still passes the queue and cutoff time to the same parameterized worker query, which still records receipts and returns the delivery count.
+
+**Resilience and Maintainability Implications**
+- _inferred_ — If migration is interrupted before commit, the next invocation can apply it because the index and version bump roll back together. If another invocation already committed the migration, a fresh invocation re-reads version 2 and skips it. Neither recovery path replays a command that failed before dispatch: the caller must reissue that command. For a failed worker invocation, the jobs it never processed remain pending for a subsequent worker call.
+
+**Rollout and rollback**
+- _inferred_ — Apply the upgrade with one head-version console invocation per database and verify that the migration committed before starting other invocations. The console enforces migration before dispatch but does not enforce that startup sequencing. Reverting to the base code leaves the index and schema version in place; the base runner skips migration 001, and its unchanged worker query remains compatible.
+
+[…] Finishing Touches[…] Generate unit tests[…] - [ ] […] Commit to this branch
+- [ ] […] Create a new PR
+
+[…] - [ ] […] Autofix[…] · Keep fixing […] findings and required CI, and resolving merge conflicts
+[…]
+
+---
+
+**review**
+
+[…] ## Actionable comments
+
+[…] 1[…] Make index creation safe for concurrent upgrades.[…] ([…] migrations/002_pending_by_queue.sql:1[…] )[…] 1[…] The console&apos;s automatic upgrade can abort a command before dispatch when two invocations share an existing version-1 database. Both can decide migration 002 is pending before either acquires the write lock; after one commits, the other can fail trying to create the index that now exists. The successful migration does not complete the losing command&apos;s work. The migration runner should re-check the version under the write lock so a completed upgrade lets the other invocation proceed.[…] ---
+
+[…] - [ ] […] Ask […] to fix comments on this review
+[…] Prompt to fix all issues[…]
+
+---
+
+**inline `migrations/002_pending_by_queue.sql:1`**
+
+[…] **[…] Minor** · **Stability & Availability** · **Quick win**
+
+**Make index creation safe for concurrent upgrades.**
+
+If two console invocations read database version 1 before either migrates, the second can fail with `index deliveries_due_by_queue already exists`. Its command then does not run. This was reproduced with Python 3.11.18 and SQLite 3.40.0. Use `CREATE INDEX IF NOT EXISTS`, or serialize migration version checks with migration execution.
+
+[…] Tools[…] Squawk (2.73.0)[…] [warning] 1-2: during normal index creation, table updates are blocked, but reads are still allowed use `concurrently` to avoid blocking writes
+
+(require-concurrent-index-creation)
+
+[…] Prompt to fix issue[…]
+
+
+## Case 07 · reviewer a61900
+
+**comment**
+
+[…] Confidence Score: 5/5[…] **[Low impact]** The PR appears safe to merge.
+
+[…] Summary[…] Adds a partial index on `deliveries` for pending jobs.
+- The report worker has an index for finding pending jobs by queue and time.
+
+[…] Reviews (1) · Last reviewed commit: ["Index pending deliveries"](https://github.com/1kwadwo/bench-[…] /commit/68ef658388c5cc9ec890d030918fb6a0b36ea369) · [Reviewed by […] ](https://www.[…] .com/?utm_source=[…] &utm_medium=github&utm_campaign=review_private)[…]
+
+
+## Case 08 · reviewer 7da735
+
+**comment**
+
+[…] No actionable comments were generated in the recent review.
+
+[…] Walkthrough[…] **Changes: Summary total**
+
+|Layer / File(s)|Summary|
+|:---|:---|
+|**Add total to summary** […] `reports.py`|The returned dictionary now includes `total`, calculated from the delivered and pending counts.|
+
+[…] **Change:** Feature
+[…] Merge Risk:[…] Minimal[…] · up to […] f869d[…] [View Merge Risk details in Change Stack](https://app.[…] .ai/change-stack/1Kwadwo/bench-[…] /pull/8/overview?scope=ghh_OusAJGA4HG8ljoOV0wJvVx8NmnZIjc2DdjmxOu0xZWA)
+[…] Architecture risk:[…] Low[…] · up to […] f869d[…] The summary result contract now includes a total count, which the CLI exposes in its JSON output because it serializes the complete result.
+
+The summary producer now provides total as delivered plus pending, and the CLI exposes that field in summary JSON because it serializes the full result.
+
+**Changed areas:** `reports.py`
+
+[…] Review details[…] **Systems and components**
+- _observed_ — 1 changed file mapped to reports.py.
+
+[…] Finishing Touches[…] Generate unit tests[…] - [ ] […] Commit to this branch
+- [ ] […] Create a new PR
+
+[…] - [ ] […] Autofix[…] · Keep fixing […] findings and required CI, and resolving merge conflicts
+[…] Recent review info[…] Run configuration[…] - **Source mode**: Auto
+- **Repository**: Unavailable
+- **Branch**: Unavailable
+- **File**: No configuration file from this repository applied
+- **Commit**: Unavailable
+- **Layers**: defaults
+- **Review profile**: CHILL
+- **Plan**: Advanced
+- **Run ID**: `52d6f535-b653-4574-b208-387874c00181`
+
+[…] Commits[…] Reviewing files that changed from the base of the PR and between 9b5ac64ab0d3ba414c5edec1e64fcdf8b3b19a1a and f869d7c350ead2a39bbb37b1e5b24aa4cbaa790a.
+
+[…] Files selected for processing: 1[…] * `reports.py`
+
+[…]
+
+
+## Case 08 · reviewer d31be1
+
+**comment**
+
+[…] Confidence Score: 5/5[…] **[Low impact]** The PR appears safe to merge.
+
+[…] Summary[…] `summary()` now returns `total` alongside `delivered` and `pending`.
+- The summary response includes the total number of deliveries.
+
+[…] Reviews (1) · Last reviewed commit: ["Include a total in the activity summary"](https://github.com/1kwadwo/bench-[…] /commit/f869d7c350ead2a39bbb37b1e5b24aa4cbaa790a) · [Reviewed by […] ](https://www.[…] .com/?utm_source=[…] &utm_medium=github&utm_campaign=review_private)[…]
