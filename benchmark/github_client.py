@@ -189,6 +189,7 @@ class GitHubClient:
                 "name": cr.get("name", ""),
                 "status": cr.get("status", ""),
                 "conclusion": cr.get("conclusion", ""),
+                "started_at": cr.get("started_at", ""),
                 "url": cr.get("html_url", ""),
             }
             for cr in data.get("check_runs", [])

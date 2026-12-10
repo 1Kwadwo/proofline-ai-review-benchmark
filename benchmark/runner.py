@@ -3,12 +3,13 @@
 import argparse
 import sys
 import time
+from datetime import datetime
 from dataclasses import dataclass
 from pathlib import Path
 
 from benchmark.github_client import GitHubClient, GitHubError
 from benchmark.providers import Provider, get_provider
-from benchmark.state import BenchmarkStore
+from benchmark.state import BenchmarkStore, utc_now
 
 
 @dataclass(frozen=True)
@@ -22,6 +23,11 @@ class CaseSpec:
 
 
 SUCCESSFUL_CONCLUSIONS = {"success", "neutral"}
+
+
+def parse_time(value: str) -> datetime:
+    """Parse GitHub (Z) and stored (+00:00) ISO timestamps to aware datetimes, second precision."""
+    return datetime.fromisoformat(value.replace("Z", "+00:00")).replace(microsecond=0)
 
 
 def load_cases(cases_dir: Path, selected_cases: list[str] | None = None) -> list[CaseSpec]:
@@ -86,6 +92,7 @@ def run_case(
     poll_interval: int,
     dry_run: bool = False,
     refresh: bool = False,
+    settle_seconds: int = 0,
 ) -> str:
     """Execute or resume a single provider-case observation. Returns terminal status."""
     context_condition = "with_snapshot" if (with_evidence and case.evidence) else "code_only"
@@ -103,10 +110,14 @@ def run_case(
         return "dry_run"
 
     pr = None
+    # Only check runs started for this attempt count. Repeat and --with-evidence
+    # runs reuse the same head SHA, whose earlier check runs are still attached.
+    not_before = parse_time(utc_now())
     open_pr = gh.find_open_pr(repo, head_branch)
     if open_pr is not None:
         if existing and existing.pr_number == open_pr.number:
             pr = open_pr  # resuming this same attempt
+            not_before = parse_time(existing.created_at)
         else:
             # An open PR from another run or context condition: its feedback
             # belongs to that attempt, never to this one.
@@ -117,8 +128,8 @@ def run_case(
                 context_condition=context_condition,
                 repo=repo,
                 status="error",
-                pr_number=open_pr.number,
-                pr_url=open_pr.url,
+                # Deliberately no pr_number: storing it would let a retry
+                # "resume" the foreign PR. The number stays in the message only.
                 error_message=f"{head_branch} already has open PR #{open_pr.number} from another attempt; close it and rerun",
             )
             print(f"[error] {provider.id} case {case.case_id}: stale open PR #{open_pr.number}, close it first")
@@ -161,6 +172,8 @@ def run_case(
                     for cr in check_runs
                     if cr.get("name", "").lower() == provider.check_run_name.lower()
                     and cr.get("status") == "completed"
+                    and cr.get("started_at")
+                    and parse_time(cr["started_at"]) >= not_before
                 ),
                 None,
             )
@@ -178,7 +191,9 @@ def run_case(
 
         if status:
             # The check can finish between our two API calls, and comments can
-            # land just after it; re-read feedback so the snapshot is complete.
+            # land just after it; wait the settle window, then re-read feedback.
+            if settle_seconds:
+                time.sleep(settle_seconds)
             provider_comments = filter_provider_comments(provider, gh.fetch_pr_feedback(repo, pr.number))
             review_url = (
                 (provider_comments[0].get("url") if provider_comments else None)
@@ -235,6 +250,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--poll-interval", type=int, default=15, help="Polling interval in seconds")
     parser.add_argument("--db", default="results/benchmark.db", help="Path to SQLite state database")
     parser.add_argument("--dry-run", action="store_true", help="Print actions without calling GitHub")
+    parser.add_argument("--settle", type=int, default=60,
+                        help="Seconds to keep listening after the provider's check finishes before saving its comments")
     parser.add_argument("--refresh", action="store_true", help="Re-fetch feedback for already completed cases")
     args = parser.parse_args(argv)
 
@@ -262,6 +279,7 @@ def main(argv: list[str] | None = None) -> int:
                     poll_interval=args.poll_interval,
                     dry_run=args.dry_run,
                     refresh=args.refresh,
+                    settle_seconds=args.settle,
                 )
             except GitHubError as exc:
                 context_condition = "with_snapshot" if (args.with_evidence and case.evidence) else "code_only"

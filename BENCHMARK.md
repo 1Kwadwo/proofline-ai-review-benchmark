@@ -118,4 +118,13 @@ Proofline posted 8 findings on this PR. I accepted 7 and disputed 1.
 | 7 | Tag-stripping regex ate text after a bare `<` | **Accepted** | It had cut `scheduled_at < ?` out of five comments in the grading sheet. The regex now only matches real tags. Re-checked: no grade changed, because I had also read the raw comments |
 | 8 | Report compares cases without checking SHAs/context | **Accepted** | Comparisons require identical base/head SHA and context |
 
+**Second round** (Proofline re-reviewed after the fixes, with 3 new findings and 2 re-flags):
+
+| Finding | Verdict | What changed |
+|---|---|---|
+| Rejected stale PR is adopted on retry (my round-1 fix stored its `pr_number`) | **Accepted** | The error row no longer stores the PR number. Test: `test_retry_after_stale_pr_rejection_still_rejects` |
+| Repeat runs match an old check run on the same head SHA | **Accepted** | Check runs must have started after this attempt began. Test: `test_check_run_from_an_earlier_pr_on_the_same_sha_is_ignored` |
+| `open_prs.py` ignores the provider `owner` override | **Accepted** | `repo_for()` in `bench/gh.py` is used by `open_prs.py` and `collect.py`. Tests in `tests/test_bench_config.py` |
+| Re-flag: runner should capture the full 15-minute window | **Partly accepted** | Added `--settle` (default 60 s) after the check completes. I didn't block every case for 15 minutes: the window is applied at grading time, and Proofline posts its review and inline comments in the same second |
+
 Effect on the results: none of the scores changed. Finding 2 does raise a question about the imported Proofline run, though. Its quiet results on 05 and 08 were recorded before this fix, and the runner DB didn't store the check conclusion. Checked on GitHub: [#8](https://github.com/Harrison-bench/bench-proofline/pull/8/checks) reports "ProoflineDev / Proofline succeeded in 1m 4s: no new findings", so that quiet result stands. [#5](https://github.com/Harrison-bench/bench-proofline/pull/5/checks) is still to confirm. A `coderabbitai` check sits queued on those PRs, because CodeRabbit was later added to the org too. It had posted nothing when Proofline's review was recorded (about 13:31–13:53Z), so Proofline's input was clean.

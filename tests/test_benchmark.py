@@ -2,6 +2,7 @@
 
 import tempfile
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 
 from benchmark.github_client import PullRequestRef
@@ -54,7 +55,10 @@ class FakeGitHubClient:
         return self.feedback_by_pr.get(pr_number, [])
 
     def fetch_check_runs(self, repo: str, head_sha: str) -> list[dict]:
-        return self.check_runs_by_sha.get(head_sha, [])
+        # A check run without an explicit start time is treated as started now,
+        # i.e. by the provider for the PR under test.
+        now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        return [{"started_at": now, **cr} for cr in self.check_runs_by_sha.get(head_sha, [])]
 
 
 class BenchmarkHarnessTests(unittest.TestCase):
@@ -250,6 +254,32 @@ class BenchmarkHarnessTests(unittest.TestCase):
             self.assertEqual(self._run(store, gh), "completed")
             attempt = store.get_latest_attempt("proofline", "01", "code_only", "run-1")
             self.assertIn("bug", attempt.raw_comments_json)
+            store.close()
+
+    def test_retry_after_stale_pr_rejection_still_rejects(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = BenchmarkStore(Path(tmp) / "bench.db")
+            gh = FakeGitHubClient(check_runs_by_sha={"h": [
+                {"name": "Proofline", "status": "completed", "conclusion": "success", "url": "r"}]})
+            gh.open_prs["pilot/01"] = PullRequestRef(number=7, url="u", base_sha="b", head_sha="h")
+            self.assertEqual(self._run(store, gh, run_id="run-2"), "error")
+            self.assertIsNone(store.get_latest_attempt("proofline", "01", "code_only", "run-2").pr_number)
+            # Retrying without closing #7 must not adopt it.
+            self.assertEqual(self._run(store, gh, run_id="run-2"), "error")
+            store.close()
+
+    def test_check_run_from_an_earlier_pr_on_the_same_sha_is_ignored(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = BenchmarkStore(Path(tmp) / "bench.db")
+            gh = FakeGitHubClient(check_runs_by_sha={"head456": [
+                {"name": "Proofline", "status": "completed", "conclusion": "success",
+                 "started_at": "2026-01-01T00:00:00Z", "url": "old"}]})
+            status = run_case(
+                store=store, gh=gh, provider=get_provider("proofline"),
+                case=CaseSpec("01", "T", "B", None), repo="org/r", run_id="repeat-1",
+                base_branch="pilot/base", with_evidence=False, timeout_seconds=1, poll_interval=0,
+            )
+            self.assertEqual(status, "timeout")  # waited for a fresh check instead of reusing the old one
             store.close()
 
     def test_build_pr_body_with_evidence(self):
