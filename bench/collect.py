@@ -13,7 +13,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from gh import api, paged
+from gh import api, paged, repo_for
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG = json.loads((ROOT / "bench/providers.json").read_text())
@@ -33,7 +33,7 @@ def is_bot(login):
 
 def events_for(repo, number):
     """Every comment, inline comment and review on one PR, oldest first."""
-    base = f"repos/{CONFIG['owner']}/{repo}"
+    base = f"repos/{repo}"  # repo is owner/name
     events = []
     for c in paged(f"{base}/issues/{number}/comments"):
         events.append({"kind": "comment", "author": c["user"]["login"], "at": c["created_at"],
@@ -50,7 +50,7 @@ def events_for(repo, number):
 
 
 def find_prs(repo):
-    prs = paged(f"repos/{CONFIG['owner']}/{repo}/pulls?state=all")
+    prs = paged(f"repos/{repo}/pulls?state=all")
     by_case = {}
     for pr in prs:
         m = re.fullmatch(r"pilot/(\d\d)", pr["head"]["ref"])
@@ -74,20 +74,21 @@ def classify(own, foreign):
 def collect(name, provider):
     out_dir = RAW / name
     out_dir.mkdir(parents=True, exist_ok=True)
-    prs = find_prs(provider["repo"])
+    repo = repo_for(CONFIG, name)
+    prs = find_prs(repo)
     rows = []
     for case in CONFIG["cases"]:
         if case not in prs:
             rows.append({"provider": name, "case": case, "status": "unattempted"})
             continue
         for attempt, pr in enumerate(prs[case], start=1):
-            events = events_for(provider["repo"], pr["number"])
+            events = events_for(repo, pr["number"])
             own = [e for e in events if e["author"] in provider["bots"]]
             foreign = sorted({e["author"] for e in events if is_bot(e["author"]) and e["author"] not in provider["bots"]})
             first = own[0]["at"] if own else None
             record = {
                 "provider": name, "case": case, "attempt": attempt,
-                "repo": f"{CONFIG['owner']}/{provider['repo']}", "pr": pr["number"], "url": pr["html_url"],
+                "repo": repo, "pr": pr["number"], "url": pr["html_url"],
                 "title": pr["title"], "opened_at": pr["created_at"],
                 "base_ref": pr["base"]["ref"], "base_sha": pr["base"]["sha"],
                 "head_ref": pr["head"]["ref"], "head_sha": pr["head"]["sha"],

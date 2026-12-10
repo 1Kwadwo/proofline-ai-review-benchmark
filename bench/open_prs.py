@@ -13,7 +13,7 @@ import json
 import time
 from pathlib import Path
 
-from gh import api, paged
+from gh import api, paged, repo_for
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG = json.loads((ROOT / "bench/providers.json").read_text())
@@ -29,7 +29,7 @@ def main():
     p.add_argument("--trigger", help="comment to post after opening, e.g. @greptileai")
     p.add_argument("--gap", type=int, default=60, help="seconds between PRs, to stay under rate limits")
     args = p.parse_args()
-    repo = f"{CONFIG['owner']}/{CONFIG['providers'][args.provider]['repo']}"
+    repo = repo_for(CONFIG, args.provider)
     existing = {pr["head"]["ref"]: pr for pr in paged(f"repos/{repo}/pulls?state=open")}
     for case in CONFIG["cases"]:
         head = f"pilot/{case}"

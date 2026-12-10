@@ -23,3 +23,9 @@ def paged(path):
         if len(batch) < 100:
             return items
         page += 1
+
+
+def repo_for(config, name):
+    """owner/repo for a provider; a provider-level "owner" overrides the default."""
+    provider = config["providers"][name]
+    return f"{provider.get('owner', config['owner'])}/{provider['repo']}"
