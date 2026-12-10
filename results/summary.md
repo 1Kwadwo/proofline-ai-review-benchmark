@@ -6,7 +6,7 @@
 | Provider | 01 | 02 | 03 | 04 | 05 | 06 | 07 | 08 | completed |
 |---|---|---|---|---|---|---|---|---|---|
 | coderabbit | [completed](https://github.com/1Kwadwo/bench-coderabbit/pull/1) | [completed](https://github.com/1Kwadwo/bench-coderabbit/pull/2) | [completed](https://github.com/1Kwadwo/bench-coderabbit/pull/3) | [completed](https://github.com/1Kwadwo/bench-coderabbit/pull/4) | [completed](https://github.com/1Kwadwo/bench-coderabbit/pull/5) | [completed](https://github.com/1Kwadwo/bench-coderabbit/pull/6) | [completed](https://github.com/1Kwadwo/bench-coderabbit/pull/7) | [completed](https://github.com/1Kwadwo/bench-coderabbit/pull/8) | 8/8 |
-| greptile | [completed](https://github.com/1Kwadwo/bench-greptile/pull/1) ⚠ | [completed](https://github.com/1Kwadwo/bench-greptile/pull/2) ⚠ | [completed](https://github.com/1Kwadwo/bench-greptile/pull/3) ⚠ | [completed](https://github.com/1Kwadwo/bench-greptile/pull/4) ⚠ | [completed](https://github.com/1Kwadwo/bench-greptile/pull/5) ⚠ | [completed](https://github.com/1Kwadwo/bench-greptile/pull/6) ⚠ | [completed](https://github.com/1Kwadwo/bench-greptile/pull/7) ⚠ | [completed](https://github.com/1Kwadwo/bench-greptile/pull/8) ⚠ | 8/8 |
+| greptile | [completed](https://github.com/1Kwadwo/bench-greptile/pull/9) | [completed](https://github.com/1Kwadwo/bench-greptile/pull/10) | [completed](https://github.com/1Kwadwo/bench-greptile/pull/11) | [completed](https://github.com/1Kwadwo/bench-greptile/pull/12) | [completed](https://github.com/1Kwadwo/bench-greptile/pull/13) | [completed](https://github.com/1Kwadwo/bench-greptile/pull/14) | [completed](https://github.com/1Kwadwo/bench-greptile/pull/15) | [completed](https://github.com/1Kwadwo/bench-greptile/pull/16) | 8/8 |
 | proofline | unattempted | unattempted | unattempted | unattempted | unattempted | unattempted | unattempted | unattempted | 0/8 |
 
 ⚠ = another provider's bot also posted on this PR (see Contamination).
@@ -18,15 +18,19 @@
 | Provider | 01 | 02 | 03 | 04 | 05 | 06 | 07 | 08 | total | strict total | valid extra | false | noise | median latency |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | coderabbit | 1 | 1 | 1 | 0.5 | 1 | 1 | 1 | 1 | 7.5/8 | 6/8 | 5 | 0 | 1 | 13s |
-| greptile | 1 | 1 | 1 | 0 | 0 | 1 | 1 | 1 | 6/8 | 5/8 | 1 | 0 | 0 | 143s |
+| greptile | 1 | 1 | 1 | 0 | 0 | 1 | 1 | 1 | 6/8 | 5/8 | 1 | 0 | 0 | 95s |
 
-## Contamination check
+## Repeat stability (attempt 1 vs attempt 2, same commits)
 
-- greptile case 01: coderabbitai[bot] first posted 2026-12-10T18:49:20Z, greptile first posted 2026-12-10T19:15:19Z → foreign comment came FIRST (could be read)
-- greptile case 02: coderabbitai[bot] first posted 2026-12-10T19:20:42Z, greptile first posted 2026-12-10T19:22:53Z → foreign comment came FIRST (could be read)
-- greptile case 03: coderabbitai[bot] first posted 2026-12-10T19:23:31Z, greptile first posted 2026-12-10T19:25:22Z → foreign comment came FIRST (could be read)
-- greptile case 04: coderabbitai[bot] first posted 2026-12-10T19:25:47Z, greptile first posted 2026-12-10T19:27:32Z → foreign comment came FIRST (could be read)
-- greptile case 05: coderabbitai[bot] first posted 2026-12-10T19:27:51Z, greptile first posted 2026-12-10T19:30:11Z → foreign comment came FIRST (could be read)
-- greptile case 06: coderabbitai[bot] first posted 2026-12-10T19:30:36Z, greptile first posted 2026-12-10T19:33:15Z → foreign comment came FIRST (could be read)
-- greptile case 07: coderabbitai[bot] first posted 2026-12-10T19:33:38Z, greptile first posted 2026-12-10T19:35:11Z → foreign comment came FIRST (could be read)
-- greptile case 08: coderabbitai[bot] first posted 2026-12-10T19:35:44Z, greptile first posted 2026-12-10T19:37:08Z → foreign comment came FIRST (could be read)
+- greptile: attempt 1 6/8, attempt 2 6/8; cases that changed: none
+
+## Contamination check (scored attempts)
+
+- greptile case 01: coderabbitai[bot] posted only a 'Draft PR not reviewed' notice (no findings)
+- greptile case 02: coderabbitai[bot] posted only a 'Draft PR not reviewed' notice (no findings)
+- greptile case 03: coderabbitai[bot] posted only a 'Draft PR not reviewed' notice (no findings)
+- greptile case 04: coderabbitai[bot] posted only a 'Draft PR not reviewed' notice (no findings)
+- greptile case 05: coderabbitai[bot] posted only a 'Draft PR not reviewed' notice (no findings)
+- greptile case 06: coderabbitai[bot] posted only a 'Draft PR not reviewed' notice (no findings)
+- greptile case 07: coderabbitai[bot] posted only a 'Draft PR not reviewed' notice (no findings)
+- greptile case 08: coderabbitai[bot] posted only a 'Draft PR not reviewed' notice (no findings)

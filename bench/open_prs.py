@@ -24,6 +24,9 @@ def main():
     p.add_argument("provider")
     p.add_argument("--repeat", action="store_true")
     p.add_argument("--close-old", action="store_true")
+    p.add_argument("--draft", action="store_true",
+                   help="open as draft; CodeRabbit skips drafts by default, so a stray install cannot post first")
+    p.add_argument("--trigger", help="comment to post after opening, e.g. @greptileai")
     p.add_argument("--gap", type=int, default=60, help="seconds between PRs, to stay under rate limits")
     args = p.parse_args()
     repo = f"{CONFIG['owner']}/{CONFIG['providers'][args.provider]['repo']}"
@@ -38,7 +41,9 @@ def main():
         pr = api(f"repos/{repo}/pulls", "POST", {
             "title": (ROOT / f"cases/{case}/title.txt").read_text().strip(),
             "body": (ROOT / f"cases/{case}/body.md").read_text().strip(),
-            "head": head, "base": "pilot/base"})
+            "head": head, "base": "pilot/base", **({"draft": "true"} if args.draft else {})})
+        if args.trigger:
+            api(f"repos/{repo}/issues/{pr['number']}/comments", "POST", {"body": args.trigger})
         print(f"{case}: opened {pr['html_url']}")
         time.sleep(args.gap)
 

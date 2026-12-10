@@ -7,7 +7,8 @@ import subprocess
 def api(path, method="GET", fields=None):
     cmd = ["gh", "api", "-X", method, path]
     for key, value in (fields or {}).items():
-        cmd += ["-f", f"{key}={value}"]
+        flag = "-F" if value in ("true", "false") else "-f"
+        cmd += [flag, f"{key}={value}"]
     out = subprocess.run(cmd, check=True, capture_output=True, text=True).stdout
     return json.loads(out) if out.strip() else None
 

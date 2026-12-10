@@ -14,20 +14,31 @@ CASES = CONFIG["cases"]
 DEFECT_CASES = {"01", "02", "03", "04", "05", "06"}
 
 
-def load_attempts():
+def raw_path(name, case, attempt):
+    return ROOT / f"results/raw/{name}/{case}{'' if attempt == 1 else f'.repeat{attempt}'}.json"
+
+
+def load_attempts(which=None):
     attempts = {}
-    for name in CONFIG["providers"]:
+    for name, p in CONFIG["providers"].items():
+        attempt = which or p.get("scored_attempt", 1)
         for case in CASES:
-            path = ROOT / f"results/raw/{name}/{case}.json"
+            path = raw_path(name, case, attempt)
             attempts[name, case] = json.loads(path.read_text()) if path.exists() else {"status": "unattempted"}
     return attempts
 
 
-def load_grades():
+def load_grades(which=None):
+    """Grades for each provider's scored attempt (or attempt `which`)."""
     key = json.loads((ROOT / "results/blind/key.json").read_text())
     grades = defaultdict(list)
+    want = {n: which or p.get("scored_attempt", 1) for n, p in CONFIG["providers"].items()}
     for row in csv.DictReader(open(ROOT / "results/grades.csv")):
-        grades[key[row["blind_id"]], row["case"]].append(row)
+        if want[key[row["blind_id"]]] == 1:
+            grades[key[row["blind_id"]], row["case"]].append(row)
+    for row in csv.DictReader(open(ROOT / "results/grades_repeats.csv")):
+        if want[row["provider"]] == int(row["attempt"]):
+            grades[row["provider"], row["case"]].append(row)
     return grades
 
 
@@ -53,7 +64,7 @@ def main():
             cell = a["status"]
             if a.get("url"):
                 cell = f"[{cell}]({a['url']})"
-            if a.get("foreign_bots"):
+            if a.get("foreign_bots") and not CONFIG["providers"][name].get("scored_attempt"):
                 cell += " ⚠"
             cells.append(cell)
         done = sum(attempts[name, c]["status"] == "completed" for c in CASES)
@@ -82,11 +93,25 @@ def main():
         out.append(f"| {name} | " + " | ".join(cells) +
                    f" | {total:g}/{len(shared)} | {strict:g}/{len(shared)} | {counts['VALID-EXTRA']} | {counts['FALSE']} | {counts['NOISE']} | {med:.0f}s |")
 
-    out.append("\n## Contamination check\n")
+    out.append("\n## Repeat stability (attempt 1 vs attempt 2, same commits)\n")
+    g1, g2 = load_grades(1), load_grades(2)
+    for name in CONFIG["providers"]:
+        if any(g2[name, c] for c in CASES):
+            a = [score(c, g1[name, c]) for c in CASES]
+            b = [score(c, g2[name, c]) for c in CASES]
+            diff = [c for c, x, y in zip(CASES, a, b) if x != y]
+            out.append(f"- {name}: attempt 1 {sum(a):g}/8, attempt 2 {sum(b):g}/8; cases that changed: {', '.join(diff) or 'none'}")
+
+    out.append("\n## Contamination check (scored attempts)\n")
     for name, p in CONFIG["providers"].items():
         for case in CASES:
             a = attempts[name, case]
             if not a.get("foreign_bots"):
+                continue
+            notices = all("Draft PR not reviewed" in (e["body"] or "") or e["kind"] != "comment"
+                          for e in a["events"] if e["author"] in a["foreign_bots"])
+            if notices and not any(e["kind"] in ("inline", "review") for e in a["events"] if e["author"] in a["foreign_bots"]):
+                out.append(f"- {name} case {case}: {', '.join(a['foreign_bots'])} posted only a 'Draft PR not reviewed' notice (no findings)")
                 continue
             own = [e for e in a["events"] if e["author"] in p["bots"]]
             foreign = [e for e in a["events"] if e["author"] in a["foreign_bots"]]

@@ -1,10 +1,41 @@
 {
   "_comment": "One entry per reviewer. Each reviewer gets its own private run repository holding only pilot/base and pilot/01..08 (no cases, answer key or results). To add a provider: create its run repo, push the pilot refs, install only that app on only that repo, add an entry here, then run open_prs.py and collect.py.",
   "owner": "1Kwadwo",
-  "cases": ["01", "02", "03", "04", "05", "06", "07", "08"],
+  "cases": [
+    "01",
+    "02",
+    "03",
+    "04",
+    "05",
+    "06",
+    "07",
+    "08"
+  ],
   "providers": {
-    "coderabbit": {"repo": "bench-coderabbit", "bots": ["coderabbitai[bot]"], "trigger": "auto on PR open"},
-    "greptile":   {"repo": "bench-greptile",   "bots": ["greptile-apps[bot]"], "trigger": "auto on PR open + @greptileai comment"},
-    "proofline":  {"repo": "bench-proofline",  "bots": ["proofline[bot]", "proofline-dev[bot]", "prooflinedev[bot]"], "trigger": "auto on PR open"}
+    "coderabbit": {
+      "repo": "bench-coderabbit",
+      "bots": [
+        "coderabbitai[bot]"
+      ],
+      "trigger": "auto on PR open"
+    },
+    "greptile": {
+      "repo": "bench-greptile",
+      "bots": [
+        "greptile-apps[bot]"
+      ],
+      "trigger": "auto on PR open + @greptileai comment",
+      "scored_attempt": 2,
+      "note": "attempt 1 (PRs 1-8) had CodeRabbit reviews posted first; attempt 2 (PRs 9-16) opened as drafts so CodeRabbit only posted a 'draft not reviewed' notice"
+    },
+    "proofline": {
+      "repo": "bench-proofline",
+      "bots": [
+        "proofline[bot]",
+        "proofline-dev[bot]",
+        "prooflinedev[bot]"
+      ],
+      "trigger": "auto on PR open"
+    }
   }
 }
