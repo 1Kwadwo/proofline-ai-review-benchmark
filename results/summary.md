@@ -7,7 +7,7 @@
 |---|---|---|---|---|---|---|---|---|---|
 | coderabbit | [completed](https://github.com/1Kwadwo/bench-coderabbit/pull/1) | [completed](https://github.com/1Kwadwo/bench-coderabbit/pull/2) | [completed](https://github.com/1Kwadwo/bench-coderabbit/pull/3) | [completed](https://github.com/1Kwadwo/bench-coderabbit/pull/4) | [completed](https://github.com/1Kwadwo/bench-coderabbit/pull/5) | [completed](https://github.com/1Kwadwo/bench-coderabbit/pull/6) | [completed](https://github.com/1Kwadwo/bench-coderabbit/pull/7) | [completed](https://github.com/1Kwadwo/bench-coderabbit/pull/8) | 8/8 |
 | greptile | [completed](https://github.com/1Kwadwo/bench-greptile/pull/9) | [completed](https://github.com/1Kwadwo/bench-greptile/pull/10) | [completed](https://github.com/1Kwadwo/bench-greptile/pull/11) | [completed](https://github.com/1Kwadwo/bench-greptile/pull/12) | [completed](https://github.com/1Kwadwo/bench-greptile/pull/13) | [completed](https://github.com/1Kwadwo/bench-greptile/pull/14) | [completed](https://github.com/1Kwadwo/bench-greptile/pull/15) | [completed](https://github.com/1Kwadwo/bench-greptile/pull/16) | 8/8 |
-| proofline | unattempted | unattempted | unattempted | unattempted | unattempted | unattempted | unattempted | unattempted | 0/8 |
+| proofline | [completed](https://github.com/Harrison-bench/bench-proofline/pull/1) | [completed](https://github.com/Harrison-bench/bench-proofline/pull/2) | [completed](https://github.com/Harrison-bench/bench-proofline/pull/3) | [completed](https://github.com/Harrison-bench/bench-proofline/pull/4) | [completed](https://github.com/Harrison-bench/bench-proofline/pull/5) | [completed](https://github.com/Harrison-bench/bench-proofline/pull/6) | [completed](https://github.com/Harrison-bench/bench-proofline/pull/7) | [completed](https://github.com/Harrison-bench/bench-proofline/pull/8) | 8/8 |
 
 ⚠ = another provider's bot also posted on this PR (see Contamination).
 
@@ -19,6 +19,7 @@
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | coderabbit | 1 | 1 | 1 | 0.5 | 1 | 1 | 1 | 1 | 7.5/8 | 6/8 | 5 | 0 | 1 | 13s |
 | greptile | 1 | 1 | 1 | 0 | 0 | 1 | 1 | 1 | 6/8 | 5/8 | 1 | 0 | 0 | 95s |
+| proofline | 1 | 1 | 1 | 0 | 0 | 1 | 1 | 1 | 6/8 | 6/8 | 5 | 0 | 0 | n/a (imported) |
 
 ## Repeat stability (attempt 1 vs attempt 2, same commits)
 

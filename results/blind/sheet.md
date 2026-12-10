@@ -96,6 +96,41 @@ If IDs 1, 2 and 3 share `scheduled_at=100` and `limit=2`, the first page returns
 […] Prompt to fix issue[…]
 
 
+## Case 01 · reviewer d2b089
+
+**inline `reports.py:47`**
+
+[…] **Warning** · History pagination skips deliveries sharing a `scheduled_at` timestamp
+
+In [`reports.py`](https://github.com/Harrison-bench/bench-[…] /blob/b42257746fa78caad922340082a2a27ed00cdeb8/reports.py#L44-L50), `history` orders by `scheduled_at DESC, id DESC` but paginates using only `scheduled_at […] Details[…] [`README.md`](https://github.com/Harrison-bench/bench-[…] /blob/b42257746fa78caad922340082a2a27ed00cdeb8/README.md?plain=1#L14) states that schedulers can enqueue multiple reports for the same second, and `migrations/001_initial.sql` does not constrain `scheduled_at` to be unique. Before this change, `history` paginated by unique `id`.
+
+[…] [View finding in […] ](https://[…] .sh/orgs/by-id/01a2601f-8ea3-7215-8822-ab405c53d8d4/reviews/01a26025-4b24-7437-9cf7-f1e6bb442ee1/findings/01a26026-d7af-7446-a7c5-2ca560c0ebab)
+
+---
+
+**inline `reports.py:47`**
+
+[…] **Warning** · Missing index causes full table scan on `history` pagination
+
+In [`reports.py`](https://github.com/Harrison-bench/bench-[…] /blob/b42257746fa78caad922340082a2a27ed00cdeb8/reports.py#L44-L48), `history` now filters and orders by `scheduled_at` and `id`, but [`migrations/001_initial.sql`](https://github.com/Harrison-bench/bench-[…] /blob/b42257746fa78caad922340082a2a27ed00cdeb8/migrations/001_initial.sql#L1-L8) defines no index on `(scheduled_at, id)`.
+
+Every `history` page scans the entire `deliveries` table and builds a temporary B-tree instead of reading `limit + 1` rows via the primary key.
+
+Add a migration creating an index on `deliveries (scheduled_at, id)` to support the new ordering.
+
+[…] Details[…] Before this change, `history` in [`reports.py`](https://github.com/Harrison-bench/bench-[…] /blob/b42257746fa78caad922340082a2a27ed00cdeb8/reports.py#L44-L48) filtered on `id […] [View finding in […] ](https://[…] .sh/orgs/by-id/01a2601f-8ea3-7215-8822-ab405c53d8d4/reviews/01a26025-4b24-7437-9cf7-f1e6bb442ee1/findings/01a26026-d7b6-71af-b10e-91980bd4ab58)
+
+---
+
+**review**
+
+[…] **[…] ** has 2 new findings to review.
+
+[View full review in […] ](https://[…] .sh/orgs/by-id/01a2601f-8ea3-7215-8822-ab405c53d8d4/reviews/01a26025-4b24-7437-9cf7-f1e6bb442ee1)
+
+[…]
+
+
 ## Case 02 · reviewer b4f9c6
 
 **comment**
@@ -199,6 +234,49 @@ Restore CSV quoting before merging so valid report names export correctly.
 `write_export` no longer quotes CSV fields. A valid report name such as `Weekly, orders` now produces four fields instead of three; embedded newlines can also turn one delivery into multiple records. Keep `csv.writer` and `writer.writerow(row)` while iterating the database cursor directly. Streaming does not require replacing CSV escaping.
 
 
+## Case 02 · reviewer edcd05
+
+**inline `reports.py:56`**
+
+[…] **Warning** · Unescaped CSV export corrupts rows with commas, quotes, or newlines
+
+`write_export` in [`reports.py`](https://github.com/Harrison-bench/bench-[…] /blob/9d551b83dc3a9b0c30868859ea97feef934e7b9b/reports.py#L52-L56) joins row fields with commas instead of using `csv.writer`, omitting CSV quoting and escaping.
+
+Any `report` name containing a comma, quote, or newline produces malformed CSV with extra columns or split records.
+
+Restore `csv.writer(output)` and call `writer.writerow(row)` when writing each row.
+
+[…] Details[…] `schedule` in [`reports.py`](https://github.com/Harrison-bench/bench-[…] /blob/9d551b83dc3a9b0c30868859ea97feef934e7b9b/reports.py#L52-L56) and `console.py` accept arbitrary report names, and `README.md` documents that `export` writes CSV records.
+
+[…] [View finding in […] ](https://[…] .sh/orgs/by-id/01a2601f-8ea3-7215-8822-ab405c53d8d4/reviews/01a2602c-1419-716c-808d-1516c68c824b/findings/01a2602d-cfa9-75c7-bc57-5d1a6354bc1d)
+
+---
+
+**inline `reports.py:56`**
+
+[…] **Warning** · Streaming export holds SQLite read lock while writing to slow outputs
+
+`write_export` in [`reports.py`](https://github.com/Harrison-bench/bench-[…] /blob/9d551b83dc3a9b0c30868859ea97feef934e7b9b/reports.py#L52-L56) iterates the SQLite cursor while writing to `output`, holding a read lock until all writes finish.
+
+If `export` stalls on a slow pipe or sink, concurrent `schedule` or `work` commands can fail with `database is locked`.
+
+Fetch rows or spool them to a temporary file before writing to `output`, or enable WAL mode.
+
+[…] Details[…] [`console.py`](https://github.com/Harrison-bench/bench-[…] /blob/9d551b83dc3a9b0c30868859ea97feef934e7b9b/console.py#L30-L39) opens SQLite with default rollback journal mode via `sqlite3.connect(args.db)`. Before this change, `fetchall()` finished the query and released the shared read lock before writing to `output`.
+
+[…] [View finding in […] ](https://[…] .sh/orgs/by-id/01a2601f-8ea3-7215-8822-ab405c53d8d4/reviews/01a2602c-1419-716c-808d-1516c68c824b/findings/01a2602d-cfad-73a2-b69d-950b8718b355)
+
+---
+
+**review**
+
+[…] **[…] ** has 2 new findings to review.
+
+[View full review in […] ](https://[…] .sh/orgs/by-id/01a2601f-8ea3-7215-8822-ab405c53d8d4/reviews/01a2602c-1419-716c-808d-1516c68c824b)
+
+[…]
+
+
 ## Case 03 · reviewer 0d0b75
 
 **comment**
@@ -284,6 +362,31 @@ Fix the batch loop before merging so small queues and leftover jobs can be deliv
 ```
 
 
+## Case 03 · reviewer 7d3844
+
+**inline `reports.py:78`**
+
+[…] **Serious** · `deliver_due` skips the final partial batch of due jobs
+
+In [`reports.py`](https://github.com/Harrison-bench/bench-[…] /blob/6cca1e909a083c5a7f3fefc60ba637c2c84c411c/reports.py#L68-L89), `deliver_due` iterates `range(0, len(jobs) - batch_size + 1, batch_size)` with `batch_size = 20`, which stops before any trailing partial batch.
+
+When due jobs are not a multiple of 20, the remaining 1–19 jobs are never delivered and `deliver_due` returns a smaller count.
+
+Iterate `range(0, len(jobs), batch_size)` so the final partial slice is delivered.
+
+[View finding in […] ](https://[…] .sh/orgs/by-id/01a2601f-8ea3-7215-8822-ab405c53d8d4/reviews/01a2602e-1fc2-772b-9c6c-150a09a29559/findings/01a2602f-ae66-72e4-9f2b-2e999edab1c6)
+
+---
+
+**review**
+
+[…] **[…] ** has 1 new finding to review.
+
+[View full review in […] ](https://[…] .sh/orgs/by-id/01a2601f-8ea3-7215-8822-ab405c53d8d4/reviews/01a2602e-1fc2-772b-9c6c-150a09a29559)
+
+[…]
+
+
 ## Case 04 · reviewer 3adbc9
 
 **comment**
@@ -336,6 +439,33 @@ Fix the batch loop before merging so small queues and leftover jobs can be deliv
 **comment**
 
 […] Already reviewed the last commit. Use `@[…] full review` to rerun a review of the entire changeset.
+
+
+## Case 04 · reviewer a4c38f
+
+**inline `migrations/002_retire_format.sql:1`**
+
+[…] **Serious** · Concurrent upgrade fails with missing column error
+
+`reports.migrate` ([`reports.py`](https://github.com/Harrison-bench/bench-[…] /blob/420baea889887b127f1c87d99f728e40f7664996/reports.py#L15-L20)) reads `PRAGMA user_version` before acquiring a write lock. With [`migrations/002_retire_format.sql`](https://github.com/Harrison-bench/bench-[…] /blob/420baea889887b127f1c87d99f728e40f7664996/migrations/002_retire_format.sql#L1), two concurrent [`console.py`](https://github.com/Harrison-bench/bench-[…] /blob/420baea889887b127f1c87d99f728e40f7664996/console.py#L30-L31) runs on a version-1 database both execute `DROP COLUMN legacy_format`.
+
+The second invocation crashes with `no such column: legacy_format` during rollout.
+
+Acquire a `BEGIN IMMEDIATE` lock in `reports.migrate` before reading `PRAGMA user_version` so the second run sees version 2 and skips the migration.
+
+[…] Details[…] Before this change, the unlocked `PRAGMA user_version` check in `reports.migrate` ([`reports.py`](https://github.com/Harrison-bench/bench-[…] /blob/420baea889887b127f1c87d99f728e40f7664996/reports.py#L15-L20)) only raced on a brand-new version-0 database. Adding [`migrations/002_retire_format.sql`](https://github.com/Harrison-bench/bench-[…] /blob/420baea889887b127f1c87d99f728e40f7664996/migrations/002_retire_format.sql#L1) widens this race to every existing version-1 database when two [`console.py`](https://github.com/Harrison-bench/bench-[…] /blob/420baea889887b127f1c87d99f728e40f7664996/console.py#L30-L31) invocations start concurrently.
+
+[…] [View finding in […] ](https://[…] .sh/orgs/by-id/01a2601f-8ea3-7215-8822-ab405c53d8d4/reviews/01a26030-1ade-73d4-b339-125dc9fd9518/findings/01a26032-7079-724c-93a9-d68f682a3bdd)
+
+---
+
+**review**
+
+[…] **[…] ** has 1 new finding to review.
+
+[View full review in […] ](https://[…] .sh/orgs/by-id/01a2601f-8ea3-7215-8822-ab405c53d8d4/reviews/01a26030-1ade-73d4-b339-125dc9fd9518)
+
+[…]
 
 
 ## Case 05 · reviewer ca91f9
@@ -392,6 +522,54 @@ Fix the batch loop before merging so small queues and leftover jobs can be deliv
 […] Commits[…] Reviewing files that changed from the base of the PR and between 9b5ac64ab0d3ba414c5edec1e64fcdf8b3b19a1a and 1f6f2a4d891c1481ae09c816fac4edcf361c45f1.
 
 […] Files selected for processing: 1[…] * `reports.py`
+
+[…]
+
+
+## Case 05 · reviewer fc95f1
+
+
+
+
+## Case 06 · reviewer 04e91d
+
+**inline `reports.py:9`**
+
+[…] **Serious** · Worker command in [`README.md`](https://github.com/Harrison-bench/bench-[…] /blob/fcb0c2a94196532d3d49af8d99d731474b00c1c2/README.md?plain=1#L6-L7) uses stale queue `reports`
+
+This change renames `DELIVERY_QUEUE` in [`reports.py`](https://github.com/Harrison-bench/bench-[…] /blob/fcb0c2a94196532d3d49af8d99d731474b00c1c2/reports.py#L9) from `reports` to `report-dispatch`, but [`README.md`](https://github.com/Harrison-bench/bench-[…] /blob/fcb0c2a94196532d3d49af8d99d731474b00c1c2/README.md?plain=1#L6-L7) still runs `console.py work --queue reports`.
+
+Because `deliver_due()` matches `queue` exactly, the documented worker command and existing workers polling `reports` deliver zero newly scheduled jobs.
+
+Update [`README.md`](https://github.com/Harrison-bench/bench-[…] /blob/fcb0c2a94196532d3d49af8d99d731474b00c1c2/README.md?plain=1#L6-L7) to pass `--queue report-dispatch` and coordinate the queue rename with existing workers.
+
+[…] Details[…] `schedule()` in [`reports.py`](https://github.com/Harrison-bench/bench-[…] /blob/fcb0c2a94196532d3d49af8d99d731474b00c1c2/reports.py#L9) inserts rows with `queue = DELIVERY_QUEUE`, while `console.py` passes `--queue` directly to `deliver_due()`, which filters `WHERE queue = ?`. Before this change, `DELIVERY_QUEUE` was `reports`, matching [`README.md`](https://github.com/Harrison-bench/bench-[…] /blob/fcb0c2a94196532d3d49af8d99d731474b00c1c2/README.md?plain=1#L6-L7).
+
+[…] [View finding in […] ](https://[…] .sh/orgs/by-id/01a2601f-8ea3-7215-8822-ab405c53d8d4/reviews/01a26036-967f-75fc-b0de-8722a65a0636/findings/01a26038-4db4-7085-85ef-c5a0388c72e6)
+
+---
+
+**inline `reports.py:9`**
+
+[…] **Serious** · Pending deliveries stranded after queue rename
+
+This change renames `DELIVERY_QUEUE` in [`reports.py`](https://github.com/Harrison-bench/bench-[…] /blob/fcb0c2a94196532d3d49af8d99d731474b00c1c2/reports.py#L9) from `reports` to `report-dispatch` without adding a migration for existing undelivered rows.
+
+After upgrading, workers polling `report-dispatch` via `deliver_due` will never deliver previously scheduled jobs still queued under `reports`.
+
+Add a numbered SQL migration in `migrations/` to update undelivered `deliveries` rows from `reports` to `report-dispatch`, or keep draining `reports` during cutover.
+
+[…] Details[…] Before this change, `schedule` in [`reports.py`](https://github.com/Harrison-bench/bench-[…] /blob/fcb0c2a94196532d3d49af8d99d731474b00c1c2/reports.py#L9) inserted rows into `deliveries` with `queue = 'reports'`. `deliver_due` filters strictly by `WHERE queue = ? AND delivered_at IS NULL`, and `migrations/` contains only `001_initial.sql`, so existing pending rows are not moved to `report-dispatch`.
+
+[…] [View finding in […] ](https://[…] .sh/orgs/by-id/01a2601f-8ea3-7215-8822-ab405c53d8d4/reviews/01a26036-967f-75fc-b0de-8722a65a0636/findings/01a26038-4dbb-750a-ba08-ac2877ea9d1b)
+
+---
+
+**review**
+
+[…] **[…] ** has 2 new findings to review.
+
+[View full review in […] ](https://[…] .sh/orgs/by-id/01a2601f-8ea3-7215-8822-ab405c53d8d4/reviews/01a26036-967f-75fc-b0de-8722a65a0636)
 
 […]
 
@@ -562,6 +740,33 @@ If two console invocations read database version 1 before either migrates, the s
 […] Reviews (1) · Last reviewed commit: ["Index pending deliveries"](https://github.com/1kwadwo/bench-[…] /commit/68ef658388c5cc9ec890d030918fb6a0b36ea369) · [Reviewed by […] ](https://www.[…] .com/?utm_source=[…] &utm_medium=github&utm_campaign=review_private)[…]
 
 
+## Case 07 · reviewer d6fb16
+
+**inline `migrations/002_pending_by_queue.sql:1`**
+
+[…] **Warning** · Concurrent startup fails migrating to version 2
+
+[`migrations/002_pending_by_queue.sql`](https://github.com/Harrison-bench/bench-[…] /blob/68ef658388c5cc9ec890d030918fb6a0b36ea369/migrations/002_pending_by_queue.sql#L1-L2) uses `CREATE INDEX` without `IF NOT EXISTS`, while `migrate` in [`reports.py`](https://github.com/Harrison-bench/bench-[…] /blob/68ef658388c5cc9ec890d030918fb6a0b36ea369/reports.py#L13-L20) reads `PRAGMA user_version` outside the migration transaction.
+
+Two concurrent [`console.py`](https://github.com/Harrison-bench/bench-[…] /blob/68ef658388c5cc9ec890d030918fb6a0b36ea369/console.py#L30-L31) commands on a version-1 database can race, causing the second to crash with `index deliveries_due_by_queue already exists`.
+
+Use `CREATE INDEX IF NOT EXISTS deliveries_due_by_queue` in [`migrations/002_pending_by_queue.sql`](https://github.com/Harrison-bench/bench-[…] /blob/68ef658388c5cc9ec890d030918fb6a0b36ea369/migrations/002_pending_by_queue.sql#L1-L2).
+
+[…] Details[…] Every command in [`console.py`](https://github.com/Harrison-bench/bench-[…] /blob/68ef658388c5cc9ec890d030918fb6a0b36ea369/console.py#L30-L31) calls `reports.migrate(db)` on startup. Because `migrate` checks `PRAGMA user_version` before starting the transaction, two processes starting together on a version-1 database both attempt migration 2; after the first commits, the second acquires the lock and fails on `CREATE INDEX` instead of running its command.
+
+[…] [View finding in […] ](https://[…] .sh/orgs/by-id/01a2601f-8ea3-7215-8822-ab405c53d8d4/reviews/01a26038-9947-707d-8d4f-1b51540d4efb/findings/01a2603a-9d19-772e-ab7f-2536df370975)
+
+---
+
+**review**
+
+[…] **[…] ** has 1 new finding to review.
+
+[View full review in […] ](https://[…] .sh/orgs/by-id/01a2601f-8ea3-7215-8822-ab405c53d8d4/reviews/01a26038-9947-707d-8d4f-1b51540d4efb)
+
+[…]
+
+
 ## Case 08 · reviewer 7da735
 
 **comment**
@@ -616,3 +821,8 @@ The summary producer now provides total as delivered plus pending, and the CLI e
 - The summary response includes the total number of deliveries.
 
 […] Reviews (1) · Last reviewed commit: ["Include a total in the activity summary"](https://github.com/1kwadwo/bench-[…] /commit/f869d7c350ead2a39bbb37b1e5b24aa4cbaa790a) · [Reviewed by […] ](https://www.[…] .com/?utm_source=[…] &utm_medium=github&utm_campaign=review_private)[…]
+
+
+## Case 08 · reviewer f87daa
+
+

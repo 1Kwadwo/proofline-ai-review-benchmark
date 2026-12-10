@@ -21,3 +21,14 @@ c83d5c,06,Documented worker skips new jobs,KEY,yes,Correct mechanism but framed 
 a61900,07,(no findings; 'safe to merge'),CORRECT-QUIET,no,Clean change
 7da735,08,(no findings),CORRECT-QUIET,no,Clean change
 d31be1,08,(no findings; 'safe to merge'),CORRECT-QUIET,no,Clean change
+d2b089,01,History pagination skips deliveries sharing a scheduled_at timestamp,KEY,no,Reproduced by verify_cases case_01
+d2b089,01,Missing index causes full table scan on history pagination,VALID-EXTRA,no,verify_claims: SCAN + TEMP B-TREE
+edcd05,02,Unescaped CSV export corrupts rows with commas/quotes/newlines,KEY,no,Reproduced by verify_cases case_02
+edcd05,02,Streaming export holds SQLite read lock while writing to slow outputs,VALID-EXTRA,no,verify_claims: 'database is locked' on streamed export; ok with fetchall
+7d3844,03,deliver_due skips the final partial batch,KEY,no,Reproduced by verify_cases case_03
+a4c38f,04,Concurrent upgrade fails with missing column error,VALID-EXTRA,no,verify_claims: second process fails 'no such column'; does not mention running workers that poll legacy_format
+fc95f1,05,(no review posted; quiet),MISS,no,No receiver/request-size warning
+04e91d,06,Worker command uses stale queue 'reports'; existing workers polling reports deliver zero new jobs,KEY,no,"Reproduced by verify_cases case_06; explicitly names existing workers, not only the README"
+04e91d,06,Pending deliveries stranded after queue rename (no migration for undelivered rows),VALID-EXTRA,yes,"True only if operators switch workers to report-dispatch alone; PR body says existing jobs keep their queue, so this is a rollout warning rather than a code defect"
+d6fb16,07,Concurrent startup fails migrating to version 2 (CREATE INDEX without IF NOT EXISTS),VALID-EXTRA,no,verify_claims: 'index already exists'; pre-existing race in migrate()
+f87daa,08,(no review posted; quiet),CORRECT-QUIET,no,Clean change

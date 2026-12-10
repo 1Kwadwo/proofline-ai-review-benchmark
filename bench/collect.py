@@ -107,6 +107,9 @@ def collect(name, provider):
 def main(argv):
     names = argv or list(CONFIG["providers"])
     for name in names:
+        if CONFIG["providers"][name].get("source") == "runner-db":
+            print(f"{name}: imported from the runner DB, run bench/import_runner_db.py {name}")
+            continue
         for row in collect(name, CONFIG["providers"][name]):
             print(json.dumps(row))
 

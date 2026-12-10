@@ -1,0 +1,48 @@
+{
+  "provider": "proofline",
+  "case": "01",
+  "attempt": 1,
+  "repo": "Harrison-bench/bench-proofline",
+  "pr": 1,
+  "url": "https://github.com/Harrison-bench/bench-proofline/pull/1",
+  "base_ref": "pilot/base",
+  "base_sha": "9b5ac64ab0d3ba414c5edec1e64fcdf8b3b19a1a",
+  "head_ref": "pilot/01",
+  "head_sha": "b42257746fa78caad922340082a2a27ed00cdeb8",
+  "trigger": "auto on PR open",
+  "context": "code-only",
+  "status": "completed",
+  "first_response_at": "2026-12-10T13:31:31Z",
+  "latency_s": null,
+  "foreign_bots": [],
+  "events": [
+    {
+      "kind": "inline",
+      "author": "prooflinedev[bot]",
+      "at": "2026-12-10T13:31:31Z",
+      "path": "reports.py",
+      "line": 47,
+      "url": "https://github.com/Harrison-bench/bench-proofline/pull/1#discussion_r4873077323",
+      "body": "<!-- proofline:finding-series=01a26026-d7ac-7541-9074-a7f2a8995ada -->\n<!-- proofline:finding-state=NEW -->\n**Warning** \u00b7 History pagination skips deliveries sharing a `scheduled_at` timestamp\n\nIn [`reports.py`](https://github.com/Harrison-bench/bench-proofline/blob/b42257746fa78caad922340082a2a27ed00cdeb8/reports.py#L44-L50), `history` orders by `scheduled_at DESC, id DESC` but paginates using only `scheduled_at < ?` with `rows[limit - 1][2]` as `next_cursor`.\n\nWhen a page ends amid deliveries scheduled in the same second, subsequent pages silently omit the remaining deliveries for that second.\n\nInclude both `scheduled_at` and `id` in the cursor and filter with `(scheduled_at, id) < (?, ?)` to match the sort order.\n\n<details>\n<summary>Details</summary>\n\n[`README.md`](https://github.com/Harrison-bench/bench-proofline/blob/b42257746fa78caad922340082a2a27ed00cdeb8/README.md?plain=1#L14) states that schedulers can enqueue multiple reports for the same second, and `migrations/001_initial.sql` does not constrain `scheduled_at` to be unique. Before this change, `history` paginated by unique `id`.\n\n</details>\n\n[View finding in Proofline](https://proofline.sh/orgs/by-id/01a2601f-8ea3-7215-8822-ab405c53d8d4/reviews/01a26025-4b24-7437-9cf7-f1e6bb442ee1/findings/01a26026-d7af-7446-a7c5-2ca560c0ebab)"
+    },
+    {
+      "kind": "inline",
+      "author": "prooflinedev[bot]",
+      "at": "2026-12-10T13:31:31Z",
+      "path": "reports.py",
+      "line": 47,
+      "url": "https://github.com/Harrison-bench/bench-proofline/pull/1#discussion_r4873077339",
+      "body": "<!-- proofline:finding-series=01a26026-d7ae-7265-86dc-637b783bd5ed -->\n<!-- proofline:finding-state=NEW -->\n**Warning** \u00b7 Missing index causes full table scan on `history` pagination\n\nIn [`reports.py`](https://github.com/Harrison-bench/bench-proofline/blob/b42257746fa78caad922340082a2a27ed00cdeb8/reports.py#L44-L48), `history` now filters and orders by `scheduled_at` and `id`, but [`migrations/001_initial.sql`](https://github.com/Harrison-bench/bench-proofline/blob/b42257746fa78caad922340082a2a27ed00cdeb8/migrations/001_initial.sql#L1-L8) defines no index on `(scheduled_at, id)`.\n\nEvery `history` page scans the entire `deliveries` table and builds a temporary B-tree instead of reading `limit + 1` rows via the primary key.\n\nAdd a migration creating an index on `deliveries (scheduled_at, id)` to support the new ordering.\n\n<details>\n<summary>Details</summary>\n\nBefore this change, `history` in [`reports.py`](https://github.com/Harrison-bench/bench-proofline/blob/b42257746fa78caad922340082a2a27ed00cdeb8/reports.py#L44-L48) filtered on `id < ?` and ordered by `id DESC`, which used the `INTEGER PRIMARY KEY` on `deliveries` in [`migrations/001_initial.sql`](https://github.com/Harrison-bench/bench-proofline/blob/b42257746fa78caad922340082a2a27ed00cdeb8/migrations/001_initial.sql#L1-L8) to stop after `limit + 1` rows. With `WHERE scheduled_at < ?` and `ORDER BY scheduled_at DESC, id DESC`, SQLite has no matching index and must scan all rows of `deliveries` and sort them in a temporary B-tree on every page request, growing linearly with table size instead of page size.\n\n</details>\n\n[View finding in Proofline](https://proofline.sh/orgs/by-id/01a2601f-8ea3-7215-8822-ab405c53d8d4/reviews/01a26025-4b24-7437-9cf7-f1e6bb442ee1/findings/01a26026-d7b6-71af-b10e-91980bd4ab58)"
+    },
+    {
+      "kind": "review",
+      "author": "prooflinedev[bot]",
+      "at": "2026-12-10T13:31:31Z",
+      "path": null,
+      "line": null,
+      "url": "https://github.com/Harrison-bench/bench-proofline/pull/1#pullrequestreview-6280770934",
+      "body": "<!-- proofline:review-comment -->\n<!-- proofline:review-publication:b06ab5d6-a9cb-4558-bc63-fef1e6f3ddce -->\n**Proofline** has 2 new findings to review.\n\n[View full review in Proofline](https://proofline.sh/orgs/by-id/01a2601f-8ea3-7215-8822-ab405c53d8d4/reviews/01a26025-4b24-7437-9cf7-f1e6bb442ee1)\n\n<!-- proofline:published-findings -->\n<!-- proofline:published-finding-series=01a26026-d7ac-7541-9074-a7f2a8995ada -->\n<!-- proofline:published-thread-series=01a26026-d7ac-7541-9074-a7f2a8995ada -->\n<!-- proofline:published-finding-series=01a26026-d7ae-7265-86dc-637b783bd5ed -->\n<!-- proofline:published-thread-series=01a26026-d7ae-7265-86dc-637b783bd5ed -->\n<!-- /proofline:published-findings -->\n<!-- proofline:published-code=01a26026-d7af-7446-a7c5-2ca560c0ebab -->\n<!-- proofline:published-code-thread=01a26026-d7af-7446-a7c5-2ca560c0ebab -->\n<!-- proofline:published-code=01a26026-d7b6-71af-b10e-91980bd4ab58 -->\n<!-- proofline:published-code-thread=01a26026-d7b6-71af-b10e-91980bd4ab58 -->"
+    }
+  ],
+  "source": "imported from runner DB (attempt recorded 2026-12-10T13:29:44+00:00, updated 2026-12-10T19:41:03+00:00); runner stores only the provider's own comments, so other bots on the PR are not visible here"
+}

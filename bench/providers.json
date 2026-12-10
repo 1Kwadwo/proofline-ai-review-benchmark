@@ -30,12 +30,13 @@
     },
     "proofline": {
       "repo": "bench-proofline",
+      "owner": "Harrison-bench",
       "bots": [
-        "proofline[bot]",
-        "proofline-dev[bot]",
         "prooflinedev[bot]"
       ],
-      "trigger": "auto on PR open"
+      "trigger": "auto on PR open",
+      "source": "runner-db",
+      "note": "Run on 2026-12-10 13:31-13:53Z in the separate Harrison-bench org (Proofline app installed only there) by benchmark/runner.py; imported with bench/import_runner_db.py because this harness's token cannot read that org"
     }
   }
 }
