@@ -29,17 +29,20 @@ def load_attempts(which=None):
 
 
 def load_grades(which=None):
-    """Grades for each provider's scored attempt (or attempt `which`)."""
+    """Grades for each provider's scored attempt (or attempt `which`), keyed (provider, case)."""
     key = json.loads((ROOT / "results/blind/key.json").read_text())
-    grades = defaultdict(list)
     want = {n: which or p.get("scored_attempt", 1) for n, p in CONFIG["providers"].items()}
+    grades = defaultdict(list)
     for row in csv.DictReader(open(ROOT / "results/grades.csv")):
-        if want[key[row["blind_id"]]] == 1:
-            grades[key[row["blind_id"]], row["case"]].append(row)
-    for row in csv.DictReader(open(ROOT / "results/grades_repeats.csv")):
-        if want[row["provider"]] == int(row["attempt"]):
-            grades[row["provider"], row["case"]].append(row)
+        who = key[row["blind_id"]]
+        if want[who["provider"]] == who["attempt"]:
+            grades[who["provider"], row["case"]].append(row)
     return grades
+
+
+def same_input(records):
+    """True when every record reviewed the same base/head commits under the same context."""
+    return len({(r.get("base_sha"), r.get("head_sha"), r.get("context")) for r in records}) == 1
 
 
 def score(case, labels, strict=False):
@@ -72,7 +75,14 @@ def main():
     out.append("\n⚠ = another provider's bot also posted on this PR (see Contamination).")
 
     graded = [n for n in CONFIG["providers"] if any(grades[n, c] for c in CASES)]
-    shared = [c for c in CASES if all(grades[n, c] for n in graded)]
+    # A case is shared only if every provider completed it, it was graded, and all
+    # of them reviewed identical commits under the same context condition.
+    shared = [c for c in CASES
+              if all(attempts[n, c]["status"] == "completed" and grades[n, c] for n in graded)
+              and same_input([attempts[n, c] for n in graded])]
+    excluded = [c for c in CASES if c not in shared]
+    if excluded:
+        out.append(f"\nExcluded from comparison (incomplete, ungraded or different commits/context): {', '.join(excluded)}")
     out.append(f"\n## Scores on shared cases ({', '.join(shared)}; n={len(shared)} per provider)\n")
     out.append("1 = key defect caught (defect cases) or no false claim (clean cases 07–08); 0.5 = partial. "
                "Strict = ambiguous calls (non-actionable summary text, severity framing) not credited.\n")
@@ -95,12 +105,18 @@ def main():
 
     out.append("\n## Repeat stability (attempt 1 vs attempt 2, same commits)\n")
     g1, g2 = load_grades(1), load_grades(2)
+    a1, a2 = load_attempts(1), load_attempts(2)
     for name in CONFIG["providers"]:
-        if any(g2[name, c] for c in CASES):
-            a = [score(c, g1[name, c]) for c in CASES]
-            b = [score(c, g2[name, c]) for c in CASES]
-            diff = [c for c, x, y in zip(CASES, a, b) if x != y]
-            out.append(f"- {name}: attempt 1 {sum(a):g}/8, attempt 2 {sum(b):g}/8; cases that changed: {', '.join(diff) or 'none'}")
+        matched = [c for c in CASES
+                   if g1[name, c] and g2[name, c]
+                   and a1[name, c]["status"] == a2[name, c]["status"] == "completed"
+                   and same_input([a1[name, c], a2[name, c]])]
+        if matched:
+            a = [score(c, g1[name, c]) for c in matched]
+            b = [score(c, g2[name, c]) for c in matched]
+            diff = [c for c, x, y in zip(matched, a, b) if x != y]
+            out.append(f"- {name}: {len(matched)} matched cases; attempt 1 {sum(a):g}/{len(matched)}, "
+                       f"attempt 2 {sum(b):g}/{len(matched)}; cases that changed: {', '.join(diff) or 'none'}")
 
     out.append("\n## Contamination check (scored attempts)\n")
     for name, p in CONFIG["providers"].items():

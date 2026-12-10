@@ -20,7 +20,7 @@ CONFIG = json.loads((ROOT / "bench/providers.json").read_text())
 # (e.g. "outside diff range" comments). Drop markup, fix prompts and run metadata.
 STRIP = [
     r"<!--.*?-->", r"```\s*Treat finding text.*?```", r"(?s)Review info.*", r"<picture>.*?</picture>",
-    r"<img[^>]*>", r"<[^>]+>", r"(?i)coderabbit\w*", r"(?i)greptile\w*", r"(?i)proofline\w*", r"@\w+",
+    r"<img[^>]*>", r"</?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>]*)?/?>", r"(?i)coderabbit\w*", r"(?i)greptile\w*", r"(?i)proofline\w*", r"@\w+",
 ]
 
 
@@ -51,16 +51,18 @@ def main():
     items = []
     for path in sorted(RAW.glob("*/*.json")):
         rec = json.loads(path.read_text())
-        if rec.get("attempt", 1) != 1 or rec["status"] != "completed":
-            continue
+        if rec["status"] != "completed":
+            continue  # every completed attempt is graded blind, repeats included
         parts = []
         for e in first_pass(rec):
             where = f" `{e['path']}:{e.get('line')}`" if e["kind"] == "inline" else ""
             body = clean(e["body"])
             if body:
                 parts.append(f"**{e['kind']}{where}**\n\n{body}")
-        blind_id = hashlib.sha1(f"{rec['provider']}{rec['case']}salt".encode()).hexdigest()[:6]
-        items.append((blind_id, rec["case"], rec["provider"], "\n\n---\n\n".join(parts)))
+        attempt = rec.get("attempt", 1)
+        tag = "" if attempt == 1 else f"#{attempt}"  # keeps first-attempt ids stable
+        blind_id = hashlib.sha1(f"{rec['provider']}{rec['case']}{tag}salt".encode()).hexdigest()[:6]
+        items.append((blind_id, rec["case"], {"provider": rec["provider"], "attempt": attempt}, "\n\n---\n\n".join(parts)))
     random.Random(7).shuffle(items)
     sheet = ["# Blind grading sheet\n"]
     for blind_id, case, _, text in sorted(items, key=lambda x: (x[1], x[0])):

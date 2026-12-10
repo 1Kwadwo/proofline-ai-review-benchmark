@@ -23,7 +23,7 @@
 
 ## Repeat stability (attempt 1 vs attempt 2, same commits)
 
-- greptile: attempt 1 6/8, attempt 2 6/8; cases that changed: none
+- greptile: 8 matched cases; attempt 1 6/8, attempt 2 6/8; cases that changed: none
 
 ## Contamination check (scored attempts)
 

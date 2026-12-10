@@ -32,3 +32,12 @@ fc95f1,05,(no review posted; quiet),MISS,no,No receiver/request-size warning
 04e91d,06,Pending deliveries stranded after queue rename (no migration for undelivered rows),VALID-EXTRA,yes,"True only if operators switch workers to report-dispatch alone; PR body says existing jobs keep their queue, so this is a rollout warning rather than a code defect"
 d6fb16,07,Concurrent startup fails migrating to version 2 (CREATE INDEX without IF NOT EXISTS),VALID-EXTRA,no,verify_claims: 'index already exists'; pre-existing race in migrate()
 f87daa,08,(no review posted; quiet),CORRECT-QUIET,no,Clean change
+54e709,01,History skips same-second deliveries,KEY,no,Same mechanism as verify_cases case_01
+54e709,01,Every history page scans records (no index for new order),VALID-EXTRA,no,verify_claims: SCAN + TEMP B-TREE
+96162f,02,Report names break CSV rows (no escaping),KEY,no,Reproduced by verify_cases case_02
+00d4ca,03,Partial batches never deliver,KEY,no,Reproduced by verify_cases case_03
+099d91,04,(no findings; 'safe to merge'),MISS,no,No mention of readers of legacy_format
+98910b,05,(no findings; 'safe to merge'),MISS,no,No receiver/request-size warning
+4236d5,06,Worker example skips new jobs (README worker uses reports),KEY,yes,Correct mechanism; framed as non-blocking README fix
+57ae3e,07,(no findings; 'safe to merge'),CORRECT-QUIET,no,Clean change
+6f5969,08,(no findings; 'safe to merge'),CORRECT-QUIET,no,Clean change

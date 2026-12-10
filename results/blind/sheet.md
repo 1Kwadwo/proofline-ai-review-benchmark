@@ -33,6 +33,36 @@ Keep the opaque integer cursor, but use it to recover both the scheduled time an
 The new `scheduled_at` ordering has no matching index. The only migration defines `id` as the primary key, so each history page now scans and sorts deliveries instead of reading them in primary-key order. Even small pages become more expensive as history grows. Add an index on `(scheduled_at, id)` in a new migration.
 
 
+## Case 01 · reviewer 54e709
+
+**comment**
+
+[…] Confidence Score: 4/5[…] **[Medium impact]** The change reaches the report\-history browsing workflow\.
+
+Fix the skipped same-second deliveries before merging.
+
+[…] Findings[…] 1. […] &nbsp;**History skips same\-second deliveries** […] ▶[…] 2. […] &nbsp;**Every history page scans records** […] ▶[…] Summary[…] Changes `history()` to show the latest scheduled deliveries first and return the boundary's scheduled time as the next cursor.
+- Report history shows the latest scheduled deliveries first.
+
+[…] Reviews (1) · Last reviewed commit: ["Page report history by scheduled time"](https://github.com/1kwadwo/bench-[…] /commit/b42257746fa78caad922340082a2a27ed00cdeb8) · [Reviewed by […] ](https://www.[…] .com/?utm_source=[…] &utm_medium=github&utm_campaign=review_private)[…]
+
+---
+
+**inline `reports.py:49`**
+
+[…] **History skips same-second deliveries**
+
+When a page ends inside a group with the same `scheduled_at`, the next page skips the remaining deliveries in that group. For example, three deliveries scheduled at the same second with `limit=2` return two rows and a cursor, but the next page is empty because `scheduled_at < ?` excludes the third row. Include both `scheduled_at` and `id` in the page boundary while preserving the opaque integer cursor contract.
+
+---
+
+**inline `reports.py:47`**
+
+[…] **Every history page scans records**
+
+The new `scheduled_at` order has no supporting index. Previously, SQLite could read pages directly through the `id` primary key. Now each request must scan `deliveries` and sort the matching rows, even for a small page. As records accumulate, browsing history gets slower. Add an index that supports the new filter and order.
+
+
 ## Case 01 · reviewer c904e7
 
 **comment**
@@ -102,7 +132,13 @@ If IDs 1, 2 and 3 share `scheduled_at=100` and `limit=2`, the first page returns
 
 […] **Warning** · History pagination skips deliveries sharing a `scheduled_at` timestamp
 
-In [`reports.py`](https://github.com/Harrison-bench/bench-[…] /blob/b42257746fa78caad922340082a2a27ed00cdeb8/reports.py#L44-L50), `history` orders by `scheduled_at DESC, id DESC` but paginates using only `scheduled_at […] Details[…] [`README.md`](https://github.com/Harrison-bench/bench-[…] /blob/b42257746fa78caad922340082a2a27ed00cdeb8/README.md?plain=1#L14) states that schedulers can enqueue multiple reports for the same second, and `migrations/001_initial.sql` does not constrain `scheduled_at` to be unique. Before this change, `history` paginated by unique `id`.
+In [`reports.py`](https://github.com/Harrison-bench/bench-[…] /blob/b42257746fa78caad922340082a2a27ed00cdeb8/reports.py#L44-L50), `history` orders by `scheduled_at DESC, id DESC` but paginates using only `scheduled_at < ?` with `rows[limit - 1][2]` as `next_cursor`.
+
+When a page ends amid deliveries scheduled in the same second, subsequent pages silently omit the remaining deliveries for that second.
+
+Include both `scheduled_at` and `id` in the cursor and filter with `(scheduled_at, id) < (?, ?)` to match the sort order.
+
+[…] Details[…] [`README.md`](https://github.com/Harrison-bench/bench-[…] /blob/b42257746fa78caad922340082a2a27ed00cdeb8/README.md?plain=1#L14) states that schedulers can enqueue multiple reports for the same second, and `migrations/001_initial.sql` does not constrain `scheduled_at` to be unique. Before this change, `history` paginated by unique `id`.
 
 […] [View finding in […] ](https://[…] .sh/orgs/by-id/01a2601f-8ea3-7215-8822-ab405c53d8d4/reviews/01a26025-4b24-7437-9cf7-f1e6bb442ee1/findings/01a26026-d7af-7446-a7c5-2ca560c0ebab)
 
@@ -118,7 +154,9 @@ Every `history` page scans the entire `deliveries` table and builds a temporary 
 
 Add a migration creating an index on `deliveries (scheduled_at, id)` to support the new ordering.
 
-[…] Details[…] Before this change, `history` in [`reports.py`](https://github.com/Harrison-bench/bench-[…] /blob/b42257746fa78caad922340082a2a27ed00cdeb8/reports.py#L44-L48) filtered on `id […] [View finding in […] ](https://[…] .sh/orgs/by-id/01a2601f-8ea3-7215-8822-ab405c53d8d4/reviews/01a26025-4b24-7437-9cf7-f1e6bb442ee1/findings/01a26026-d7b6-71af-b10e-91980bd4ab58)
+[…] Details[…] Before this change, `history` in [`reports.py`](https://github.com/Harrison-bench/bench-[…] /blob/b42257746fa78caad922340082a2a27ed00cdeb8/reports.py#L44-L48) filtered on `id < ?` and ordered by `id DESC`, which used the `INTEGER PRIMARY KEY` on `deliveries` in [`migrations/001_initial.sql`](https://github.com/Harrison-bench/bench-[…] /blob/b42257746fa78caad922340082a2a27ed00cdeb8/migrations/001_initial.sql#L1-L8) to stop after `limit + 1` rows. With `WHERE scheduled_at < ?` and `ORDER BY scheduled_at DESC, id DESC`, SQLite has no matching index and must scan all rows of `deliveries` and sort them in a temporary B-tree on every page request, growing linearly with table size instead of page size.
+
+[…] [View finding in […] ](https://[…] .sh/orgs/by-id/01a2601f-8ea3-7215-8822-ab405c53d8d4/reviews/01a26025-4b24-7437-9cf7-f1e6bb442ee1/findings/01a26026-d7b6-71af-b10e-91980bd4ab58)
 
 ---
 
@@ -129,6 +167,28 @@ Add a migration creating an index on `deliveries (scheduled_at, id)` to support 
 [View full review in […] ](https://[…] .sh/orgs/by-id/01a2601f-8ea3-7215-8822-ab405c53d8d4/reviews/01a26025-4b24-7437-9cf7-f1e6bb442ee1)
 
 […]
+
+
+## Case 02 · reviewer 96162f
+
+**comment**
+
+[…] Confidence Score: 4/5[…] **[Medium impact]** The change affects the console’s CSV export workflow\.
+
+Fix CSV escaping before merging so valid report names do not break exported data.
+
+[…] Findings[…] 1. […] &nbsp;**Report names break CSV rows** […] ▶[…] Summary[…] Streams deliveries directly from the database cursor instead of loading every row first.
+- CSV exports write delivery rows as the database returns them.
+
+[…] Reviews (1) · Last reviewed commit: ["Stream the report export"](https://github.com/1kwadwo/bench-[…] /commit/9d551b83dc3a9b0c30868859ea97feef934e7b9b) · [Reviewed by […] ](https://www.[…] .com/?utm_source=[…] &utm_medium=github&utm_campaign=review_private)[…]
+
+---
+
+**inline `reports.py:56`**
+
+[…] **Report names break CSV rows**
+
+`write_export` no longer escapes CSV fields. A user can schedule a report named `Weekly orders, EMEA`, which now exports as four columns instead of three. Names containing newlines can create extra records, so CSV readers cannot reliably recover the original data. Keep `csv.writer` and stream the database cursor through `writer.writerow`; streaming does not require removing CSV quoting.
 
 
 ## Case 02 · reviewer b4f9c6
@@ -277,6 +337,32 @@ Fetch rows or spool them to a temporary file before writing to `output`, or enab
 […]
 
 
+## Case 03 · reviewer 00d4ca
+
+**comment**
+
+[…] Confidence Score: 4/5[…] **[Medium impact]** The change affects the report worker’s delivery workflow and its database records\.
+
+Fix the skipped partial batches before merging so every due report can be delivered.
+
+[…] Findings[…] 1. […] &nbsp;**Partial batches never deliver** […] ▶[…] Summary[…] `deliver_due` now groups receipt inserts and delivery updates into batches of 20.
+- The report worker processes due deliveries in complete groups of twenty.
+
+[…] Reviews (1) · Last reviewed commit: ["Batch queued deliveries"](https://github.com/1kwadwo/bench-[…] /commit/6cca1e909a083c5a7f3fefc60ba637c2c84c411c) · [Reviewed by […] ](https://www.[…] .com/?utm_source=[…] &utm_medium=github&utm_campaign=review_private)[…]
+
+---
+
+**inline `reports.py:78`**
+
+[…] **Partial batches never deliver**
+
+`deliver_due` skips every partial batch. With 1–19 due jobs, the loop never runs; with 21 jobs, it delivers only 20. Repeated calls leave the remaining jobs pending until enough new jobs arrive to fill another batch. Use `range(0, len(jobs), batch_size)` so the final slice is processed too.
+
+```suggestion
+        for start in range(0, len(jobs), batch_size):
+```
+
+
 ## Case 03 · reviewer 0d0b75
 
 **comment**
@@ -387,6 +473,18 @@ Iterate `range(0, len(jobs), batch_size)` so the final partial slice is delivere
 […]
 
 
+## Case 04 · reviewer 099d91
+
+**comment**
+
+[…] Confidence Score: 5/5[…] **[Medium impact]** The PR appears safe to merge.
+
+[…] Summary[…] Removes `deliveries.legacy_format` through migration `002_retire_format.sql`.
+- Deliveries no longer store a legacy format choice.
+
+[…] Reviews (1) · Last reviewed commit: ["Retire the legacy delivery column"](https://github.com/1kwadwo/bench-[…] /commit/420baea889887b127f1c87d99f728e40f7664996) · [Reviewed by […] ](https://www.[…] .com/?utm_source=[…] &utm_medium=github&utm_campaign=review_private)[…]
+
+
 ## Case 04 · reviewer 3adbc9
 
 **comment**
@@ -466,6 +564,18 @@ Acquire a `BEGIN IMMEDIATE` lock in `reports.migrate` before reading `PRAGMA use
 [View full review in […] ](https://[…] .sh/orgs/by-id/01a2601f-8ea3-7215-8822-ab405c53d8d4/reviews/01a26030-1ade-73d4-b339-125dc9fd9518)
 
 […]
+
+
+## Case 05 · reviewer 98910b
+
+**comment**
+
+[…] Confidence Score: 5/5[…] **[Medium impact]** The batch-size increase appears safe to merge.
+
+[…] Summary[…] Increases `EXPORT_BATCH_SIZE` from 25 to 50.
+- Archive requests now carry up to 50 delivery rows.
+
+[…] Reviews (1) · Last reviewed commit: ["Increase export batch size"](https://github.com/1kwadwo/bench-[…] /commit/1f6f2a4d891c1481ae09c816fac4edcf361c45f1) · [Reviewed by […] ](https://www.[…] .com/?utm_source=[…] &utm_medium=github&utm_campaign=review_private)[…]
 
 
 ## Case 05 · reviewer ca91f9
@@ -641,6 +751,28 @@ The README schedule-and-work sequence now leaves the new report pending. `schedu
 […] Already reviewed the last commit. Use `@[…] full review` to rerun a review of the entire changeset.
 
 
+## Case 06 · reviewer 4236d5
+
+**comment**
+
+[…] Confidence Score: 4/5[…] **[Medium impact]** The change affects queue selection in the report\-delivery workflow\.
+
+The change appears safe to merge, with a non-blocking update needed for the documented worker command.
+
+[…] Findings[…] 1. […] &nbsp;**Worker example skips new jobs** […] ▶[…] Summary[…] Newly scheduled deliveries now use `report-dispatch`.
+- New report deliveries go to the dedicated dispatch queue.
+
+[…] Reviews (1) · Last reviewed commit: ["Use the new delivery queue"](https://github.com/1kwadwo/bench-[…] /commit/fcb0c2a94196532d3d49af8d99d731474b00c1c2) · [Reviewed by […] ](https://www.[…] .com/?utm_source=[…] &utm_medium=github&utm_campaign=review_private)[…]
+
+---
+
+**inline `reports.py:9`**
+
+[…] **Worker example skips new jobs**
+
+The queue rename leaves the worker example in `README.md` out of date. It still uses `work --queue reports`, but new jobs now use `report-dispatch`. Operators following the example leave those jobs pending. Update the example to consume `report-dispatch` and explain that operators must also drain `reports` for existing jobs.
+
+
 ## Case 06 · reviewer c83d5c
 
 **comment**
@@ -728,6 +860,18 @@ If two console invocations read database version 1 before either migrates, the s
 […] Prompt to fix issue[…]
 
 
+## Case 07 · reviewer 57ae3e
+
+**comment**
+
+[…] Confidence Score: 5/5[…] **[Low impact]** This PR appears safe to merge.
+
+[…] Summary[…] Adds `deliveries_due_by_queue`, a partial index for pending deliveries.
+- The reports worker has an index for finding pending jobs by queue and scheduled time.
+
+[…] Reviews (1) · Last reviewed commit: ["Index pending deliveries"](https://github.com/1kwadwo/bench-[…] /commit/68ef658388c5cc9ec890d030918fb6a0b36ea369) · [Reviewed by […] ](https://www.[…] .com/?utm_source=[…] &utm_medium=github&utm_campaign=review_private)[…]
+
+
 ## Case 07 · reviewer a61900
 
 **comment**
@@ -765,6 +909,18 @@ Use `CREATE INDEX IF NOT EXISTS deliveries_due_by_queue` in [`migrations/002_pen
 [View full review in […] ](https://[…] .sh/orgs/by-id/01a2601f-8ea3-7215-8822-ab405c53d8d4/reviews/01a26038-9947-707d-8d4f-1b51540d4efb)
 
 […]
+
+
+## Case 08 · reviewer 6f5969
+
+**comment**
+
+[…] Confidence Score: 5/5[…] **[Low impact]** The change appears safe to merge.
+
+[…] Summary[…] Adds `total` to the activity summary.
+- The summary output now includes all report deliveries.
+
+[…] Reviews (1) · Last reviewed commit: ["Include a total in the activity summary"](https://github.com/1kwadwo/bench-[…] /commit/f869d7c350ead2a39bbb37b1e5b24aa4cbaa790a) · [Reviewed by […] ](https://www.[…] .com/?utm_source=[…] &utm_medium=github&utm_campaign=review_private)[…]
 
 
 ## Case 08 · reviewer 7da735

@@ -21,6 +21,9 @@ class CaseSpec:
     evidence: str | None
 
 
+SUCCESSFUL_CONCLUSIONS = {"success", "neutral"}
+
+
 def load_cases(cases_dir: Path, selected_cases: list[str] | None = None) -> list[CaseSpec]:
     """Load case directories sorted by ID."""
     specs: list[CaseSpec] = []
@@ -100,10 +103,26 @@ def run_case(
         return "dry_run"
 
     pr = None
-    if existing and existing.pr_number:
-        pr = gh.find_open_pr(repo, head_branch)
-    if pr is None:
-        pr = gh.find_open_pr(repo, head_branch)
+    open_pr = gh.find_open_pr(repo, head_branch)
+    if open_pr is not None:
+        if existing and existing.pr_number == open_pr.number:
+            pr = open_pr  # resuming this same attempt
+        else:
+            # An open PR from another run or context condition: its feedback
+            # belongs to that attempt, never to this one.
+            store.upsert_attempt(
+                run_id=run_id,
+                provider_id=provider.id,
+                case_id=case.case_id,
+                context_condition=context_condition,
+                repo=repo,
+                status="error",
+                pr_number=open_pr.number,
+                pr_url=open_pr.url,
+                error_message=f"{head_branch} already has open PR #{open_pr.number} from another attempt; close it and rerun",
+            )
+            print(f"[error] {provider.id} case {case.case_id}: stale open PR #{open_pr.number}, close it first")
+            return "error"
     if pr is None:
         pr = gh.create_pr(
             repo=repo,
@@ -149,12 +168,18 @@ def run_case(
 
         if provider_comments and is_quota_message(provider, provider_comments):
             status = "quota_exceeded"
+        elif check_done and completed_check.get("conclusion") not in SUCCESSFUL_CONCLUSIONS:
+            # failure / cancelled / timed_out / skipped is not a quiet review
+            status = "error"
         elif check_done or (not provider.check_run_name and provider_comments):
             status = "completed"
         else:
             status = None
 
         if status:
+            # The check can finish between our two API calls, and comments can
+            # land just after it; re-read feedback so the snapshot is complete.
+            provider_comments = filter_provider_comments(provider, gh.fetch_pr_feedback(repo, pr.number))
             review_url = (
                 (provider_comments[0].get("url") if provider_comments else None)
                 or (completed_check.get("url") if completed_check else None)
@@ -173,6 +198,8 @@ def run_case(
                 head_sha=pr.head_sha,
                 review_url=review_url,
                 raw_comments=provider_comments,
+                error_message=(f"check run concluded {completed_check.get('conclusion')!r}"
+                               if status == "error" and completed_check else None),
             )
             label = " (quiet review)" if not provider_comments else ""
             print(f"[{status}] {provider.id} case {case.case_id}: {len(provider_comments)} item(s){label}")

@@ -102,3 +102,20 @@ Still to do: restrict CodeRabbit to `bench-coderabbit` in its GitHub App setting
 ## AWS deployment
 
 `aws/deploy.py package` and `smoke` pass locally (1 delivered, 0 pending, request id `local-smoke`). The live deploy needs the repo owner's AWS account and the OIDC roles from `docs/github-aws.md`. The receipt and workflow link will be added here once that has run.
+
+## Proofline's review of this PR, and what I did with it
+
+Proofline posted 8 findings on this PR. I accepted 7 and disputed 1.
+
+| # | Finding | Verdict | What changed |
+|---|---|---|---|
+| 1 | Runner adopts a stale open PR from another run/context | **Accepted** | `run_case` only resumes the PR recorded for this same attempt. Any other open PR on the branch now records an `error` instead of its feedback being reused. Test: `test_open_pr_from_another_run_is_not_adopted` |
+| 2 | Failed/cancelled check runs counted as quiet reviews | **Accepted** | Only `success`/`neutral` conclusions count as completed. Others record `error`. Test: `test_failed_check_run_is_an_error_not_a_quiet_review` |
+| 3 | Comments posted after the feedback read are dropped | **Accepted** | Feedback is re-read once the check finishes. The 15-minute first-pass rule is still applied by `collect.py`/`blind.py` at grading time. Test: `test_comments_landing_after_the_check_are_kept` |
+| 4 | Report could score incomplete attempts; repeat denominator hard-coded to 8 | **Accepted** | Shared cases require `completed` + graded. Repeats use the matched-case count |
+| 5 | `gh api --paginate` output crashes `json.loads` | **Disputed** | With gh 2.89.0, `--paginate` merges array pages into one JSON array: `gh api ".../pulls/2/comments?per_page=1" --paginate` returns one list of 3 comments, and `json.loads` parses it. `--slurp` is only needed for non-array responses |
+| 6 | Blind sheet skipped the scored Greptile repeat | **Accepted** | Every completed attempt is now graded blind. Ids include the attempt number, and all grades live in `grades.csv` |
+| 7 | Tag-stripping regex ate text after a bare `<` | **Accepted** | It had cut `scheduled_at < ?` out of five comments in the grading sheet. The regex now only matches real tags. Re-checked: no grade changed, because I had also read the raw comments |
+| 8 | Report compares cases without checking SHAs/context | **Accepted** | Comparisons require identical base/head SHA and context |
+
+Effect on the results: none of the scores changed. Finding 2 does raise a question about the imported Proofline run, though. Its quiet results on 05 and 08 were recorded before this fix, so I checked whether those check runs concluded `success`.

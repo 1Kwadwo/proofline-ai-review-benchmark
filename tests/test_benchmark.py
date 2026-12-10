@@ -207,6 +207,51 @@ class BenchmarkHarnessTests(unittest.TestCase):
             self.assertEqual(attempt.review_url, "https://github.com/org/repo/runs/123")
             store.close()
 
+    def _run(self, store, gh, case_id="01", run_id="run-1", with_evidence=False):
+        return run_case(
+            store=store, gh=gh, provider=get_provider("proofline"),
+            case=CaseSpec(case_id, "Title", "Body", "Snapshot"),
+            repo="org/bench-proofline", run_id=run_id, base_branch="pilot/base",
+            with_evidence=with_evidence, timeout_seconds=5, poll_interval=0,
+        )
+
+    def test_open_pr_from_another_run_is_not_adopted(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = BenchmarkStore(Path(tmp) / "bench.db")
+            gh = FakeGitHubClient()
+            gh.open_prs["pilot/01"] = PullRequestRef(number=7, url="u", base_sha="b", head_sha="h")
+            status = self._run(store, gh, run_id="run-2")
+            self.assertEqual(status, "error")
+            self.assertEqual(gh.created_prs, [])
+            self.assertIn("#7", store.get_latest_attempt("proofline", "01", "code_only", "run-2").error_message)
+            store.close()
+
+    def test_failed_check_run_is_an_error_not_a_quiet_review(self):
+        for conclusion in ("failure", "cancelled", "timed_out", "skipped"):
+            with tempfile.TemporaryDirectory() as tmp:
+                store = BenchmarkStore(Path(tmp) / "bench.db")
+                gh = FakeGitHubClient(check_runs_by_sha={"head456": [
+                    {"name": "Proofline", "status": "completed", "conclusion": conclusion, "url": "r"}]})
+                self.assertEqual(self._run(store, gh), "error", conclusion)
+                store.close()
+
+    def test_comments_landing_after_the_check_are_kept(self):
+        class LateComments(FakeGitHubClient):
+            calls = 0
+            def fetch_pr_feedback(self, repo, pr_number):
+                self.calls += 1
+                if self.calls == 1:
+                    return []  # read before the bot posted
+                return [{"kind": "inline_comment", "id": 5, "author": "prooflinedev[bot]", "body": "bug", "url": "x"}]
+        with tempfile.TemporaryDirectory() as tmp:
+            store = BenchmarkStore(Path(tmp) / "bench.db")
+            gh = LateComments(check_runs_by_sha={"head456": [
+                {"name": "Proofline", "status": "completed", "conclusion": "success", "url": "r"}]})
+            self.assertEqual(self._run(store, gh), "completed")
+            attempt = store.get_latest_attempt("proofline", "01", "code_only", "run-1")
+            self.assertIn("bug", attempt.raw_comments_json)
+            store.close()
+
     def test_build_pr_body_with_evidence(self):
         case = CaseSpec("04", "Retire column", "PR body", "Deployment snapshot")
         self.assertEqual(build_pr_body(case, False), "PR body")
