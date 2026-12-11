@@ -1,0 +1,17 @@
+{
+  "deployed_commit": "493fcd117275ac7c021b66127220d0478cb8e932",
+  "region": "eu-north-1",
+  "stack": "ai-review-bench",
+  "roles_stack": "ai-review-bench-github (aws/github-roles.yaml)",
+  "run_from": "AWS CloudShell, git clone of this repo at main; GitHub Actions was blocked by an account billing lock",
+  "local_smoke": {"commit": "493fcd117275ac7c021b66127220d0478cb8e932", "request_id": "local-smoke", "report": "Weekly orders", "delivered_this_run": 1, "receipt_at": 101, "summary": {"delivered": 1, "pending": 0}},
+  "deploy_output": "Deployed 493fcd117275ac7c021b66127220d0478cb8e932 to ai-review-bench in eu-north-1.",
+  "lambda_configuration": {"Name": "ai-review-bench", "Runtime": "python3.12", "Modified": "2026-12-11T14:31:36.959+0000", "CodeSha256": "gJ2gztDXld3UbRXgyqzp2m87oRpF1gnvEWyTPG/R5R0="},
+  "verify_response": {"commit": "493fcd117275ac7c021b66127220d0478cb8e932", "request_id": "b5120c2e-c189-43f7-b223-899b54277750", "report": "Weekly orders", "delivered_this_run": 1, "receipt_at": 101, "summary": {"delivered": 1, "pending": 0}},
+  "cloudwatch_log_events": [
+    "START RequestId: b5120c2e-c189-43f7-b223-899b54277750 Version: $LATEST",
+    "END RequestId: b5120c2e-c189-43f7-b223-899b54277750",
+    "REPORT RequestId: b5120c2e-c189-43f7-b223-899b54277750  Duration: 5.55 ms  Billed Duration: 96 ms  Memory Size: 128 MB  Max Memory Used: 39 MB  Init Duration: 90.44 ms"
+  ],
+  "teardown": "python3 aws/deploy.py delete -> 'Removed ai-review-bench from eu-north-1.'; roles stack deleted with aws cloudformation delete-stack"
+}
