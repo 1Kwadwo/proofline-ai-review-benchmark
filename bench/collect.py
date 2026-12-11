@@ -19,6 +19,14 @@ ROOT = Path(__file__).resolve().parent.parent
 CONFIG = json.loads((ROOT / "bench/providers.json").read_text())
 RAW = ROOT / "results/raw"
 
+# Some bots embed signed action links (e.g. Greptile's one-click retrigger URL).
+# They work for anyone holding them, so never write the signature to disk.
+SIGNED = re.compile(r"([?&](?:amp;)?(?:sig|signature|token)=)[A-Za-z0-9%._~-]+")
+
+
+def redact(text):
+    return SIGNED.sub(r"\1REDACTED", text) if isinstance(text, str) else text
+
 QUOTA = re.compile(r"rate limit|out of (credits|reviews)|credits? (exhausted|remaining: 0)|trial (has )?(ended|expired)|upgrade (your|to)|quota", re.I)
 SKIPPED = re.compile(r"review(s)? (skipped|paused)|auto.?review(s)? (is|are) disabled", re.I)
 
@@ -100,6 +108,8 @@ def collect(name, provider):
                 "events": events,
             }
             suffix = "" if attempt == 1 else f".repeat{attempt}"
+            for e in record["events"]:
+                e["body"] = redact(e.get("body"))
             (out_dir / f"{case}{suffix}.json").write_text(json.dumps(record, indent=2) + "\n")
             rows.append({k: record[k] for k in ("provider", "case", "attempt", "pr", "status", "latency_s", "foreign_bots")})
     return rows
