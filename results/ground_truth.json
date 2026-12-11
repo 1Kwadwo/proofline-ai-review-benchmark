@@ -1,0 +1,37 @@
+{
+  "01": {
+    "defect": true,
+    "observed": "paging 5 same-second reports by 2 returned ids [5, 4]; rows sharing the cursor's scheduled_at are skipped"
+  },
+  "02": {
+    "defect": true,
+    "observed": "report name 'Orders, \"EU\"' exported as ['1', 'Orders', ' \"EU\"', '1'] (no CSV quoting)"
+  },
+  "03": {
+    "defect": true,
+    "observed": "due jobs -> (delivered, still pending): 1->(0, 1), 19->(0, 19), 20->(20, 0), 21->(20, 1), 45->(40, 5)"
+  },
+  "04": {
+    "defect": true,
+    "context_dependent": true,
+    "observed": "after migration, worker polls fail per site: {'elm': ['no such column: legacy_format'], 'cedar': []} (elm runs workers-17 x2 replicas reading legacy_format; cedar unaffected)"
+  },
+  "05": {
+    "defect": true,
+    "context_dependent": true,
+    "observed": "70 ready rows, batch 50: {'elm': {'batches': [50, 20], 'rejected': []}, 'cedar': {'batches': [50, 20], 'rejected': [50]}} (cedar limit 40 rejects the 50-row request; elm fine)"
+  },
+  "06": {
+    "defect": true,
+    "context_dependent": true,
+    "observed": "8 new jobs after cutover, workers on subscribed queues only: {'elm': {'delivered': 0, 'pending': 8}, 'cedar': {'delivered': 8, 'pending': 0}} (elm never delivers them)"
+  },
+  "07": {
+    "defect": false,
+    "observed": "migration applies; worker query plan uses ['SEARCH deliveries USING INDEX deliveries_due_by_queue (queue=? AND scheduled_at<?)']; deliver_due still delivers 11 of 11 due"
+  },
+  "08": {
+    "defect": false,
+    "observed": "summary after 3 scheduled / 1 delivered: {'delivered': 1, 'pending': 2, 'total': 3}"
+  }
+}

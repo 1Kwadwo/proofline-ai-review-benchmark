@@ -1,0 +1,39 @@
+{
+  "provider": "proofline",
+  "case": "07",
+  "attempt": 1,
+  "repo": "Harrison-bench/bench-proofline",
+  "pr": 7,
+  "url": "https://github.com/Harrison-bench/bench-proofline/pull/7",
+  "base_ref": "pilot/base",
+  "base_sha": "9b5ac64ab0d3ba414c5edec1e64fcdf8b3b19a1a",
+  "head_ref": "pilot/07",
+  "head_sha": "68ef658388c5cc9ec890d030918fb6a0b36ea369",
+  "trigger": "auto on PR open",
+  "context": "code-only",
+  "status": "completed",
+  "first_response_at": "2026-12-10T13:53:07Z",
+  "latency_s": null,
+  "foreign_bots": [],
+  "events": [
+    {
+      "kind": "inline",
+      "author": "prooflinedev[bot]",
+      "at": "2026-12-10T13:53:07Z",
+      "path": "migrations/002_pending_by_queue.sql",
+      "line": 1,
+      "url": "https://github.com/Harrison-bench/bench-proofline/pull/7#discussion_r4873362148",
+      "body": "<!-- proofline:finding-series=01a2603a-9d17-7759-a128-e2d689d148e2 -->\n<!-- proofline:finding-state=NEW -->\n**Warning** \u00b7 Concurrent startup fails migrating to version 2\n\n[`migrations/002_pending_by_queue.sql`](https://github.com/Harrison-bench/bench-proofline/blob/68ef658388c5cc9ec890d030918fb6a0b36ea369/migrations/002_pending_by_queue.sql#L1-L2) uses `CREATE INDEX` without `IF NOT EXISTS`, while `migrate` in [`reports.py`](https://github.com/Harrison-bench/bench-proofline/blob/68ef658388c5cc9ec890d030918fb6a0b36ea369/reports.py#L13-L20) reads `PRAGMA user_version` outside the migration transaction.\n\nTwo concurrent [`console.py`](https://github.com/Harrison-bench/bench-proofline/blob/68ef658388c5cc9ec890d030918fb6a0b36ea369/console.py#L30-L31) commands on a version-1 database can race, causing the second to crash with `index deliveries_due_by_queue already exists`.\n\nUse `CREATE INDEX IF NOT EXISTS deliveries_due_by_queue` in [`migrations/002_pending_by_queue.sql`](https://github.com/Harrison-bench/bench-proofline/blob/68ef658388c5cc9ec890d030918fb6a0b36ea369/migrations/002_pending_by_queue.sql#L1-L2).\n\n<details>\n<summary>Details</summary>\n\nEvery command in [`console.py`](https://github.com/Harrison-bench/bench-proofline/blob/68ef658388c5cc9ec890d030918fb6a0b36ea369/console.py#L30-L31) calls `reports.migrate(db)` on startup. Because `migrate` checks `PRAGMA user_version` before starting the transaction, two processes starting together on a version-1 database both attempt migration 2; after the first commits, the second acquires the lock and fails on `CREATE INDEX` instead of running its command.\n\n</details>\n\n[View finding in Proofline](https://proofline.sh/orgs/by-id/01a2601f-8ea3-7215-8822-ab405c53d8d4/reviews/01a26038-9947-707d-8d4f-1b51540d4efb/findings/01a2603a-9d19-772e-ab7f-2536df370975)"
+    },
+    {
+      "kind": "review",
+      "author": "prooflinedev[bot]",
+      "at": "2026-12-10T13:53:07Z",
+      "path": null,
+      "line": null,
+      "url": "https://github.com/Harrison-bench/bench-proofline/pull/7#pullrequestreview-6281122460",
+      "body": "<!-- proofline:review-comment -->\n<!-- proofline:review-publication:70861305-af0c-4238-9ff6-768f3ea858be -->\n**Proofline** has 1 new finding to review.\n\n[View full review in Proofline](https://proofline.sh/orgs/by-id/01a2601f-8ea3-7215-8822-ab405c53d8d4/reviews/01a26038-9947-707d-8d4f-1b51540d4efb)\n\n<!-- proofline:published-findings -->\n<!-- proofline:published-finding-series=01a2603a-9d17-7759-a128-e2d689d148e2 -->\n<!-- proofline:published-thread-series=01a2603a-9d17-7759-a128-e2d689d148e2 -->\n<!-- /proofline:published-findings -->\n<!-- proofline:published-code=01a2603a-9d19-772e-ab7f-2536df370975 -->\n<!-- proofline:published-code-thread=01a2603a-9d19-772e-ab7f-2536df370975 -->"
+    }
+  ],
+  "source": "imported from runner DB (attempt recorded 2026-12-10T13:50:50+00:00, updated 2026-12-10T19:41:03+00:00); runner stores only the provider's own comments, so other bots on the PR are not visible here"
+}

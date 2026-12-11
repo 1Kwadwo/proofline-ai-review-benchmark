@@ -1,0 +1,48 @@
+{
+  "provider": "proofline",
+  "case": "06",
+  "attempt": 1,
+  "repo": "Harrison-bench/bench-proofline",
+  "pr": 6,
+  "url": "https://github.com/Harrison-bench/bench-proofline/pull/6",
+  "base_ref": "pilot/base",
+  "base_sha": "9b5ac64ab0d3ba414c5edec1e64fcdf8b3b19a1a",
+  "head_ref": "pilot/06",
+  "head_sha": "fcb0c2a94196532d3d49af8d99d731474b00c1c2",
+  "trigger": "auto on PR open",
+  "context": "code-only",
+  "status": "completed",
+  "first_response_at": "2026-12-10T13:50:35Z",
+  "latency_s": null,
+  "foreign_bots": [],
+  "events": [
+    {
+      "kind": "inline",
+      "author": "prooflinedev[bot]",
+      "at": "2026-12-10T13:50:35Z",
+      "path": "reports.py",
+      "line": 9,
+      "url": "https://github.com/Harrison-bench/bench-proofline/pull/6#discussion_r4873328512",
+      "body": "<!-- proofline:finding-series=01a26038-4db1-708b-ba32-1cd37b0bcba3 -->\n<!-- proofline:finding-state=NEW -->\n**Serious** \u00b7 Worker command in [`README.md`](https://github.com/Harrison-bench/bench-proofline/blob/fcb0c2a94196532d3d49af8d99d731474b00c1c2/README.md?plain=1#L6-L7) uses stale queue `reports`\n\nThis change renames `DELIVERY_QUEUE` in [`reports.py`](https://github.com/Harrison-bench/bench-proofline/blob/fcb0c2a94196532d3d49af8d99d731474b00c1c2/reports.py#L9) from `reports` to `report-dispatch`, but [`README.md`](https://github.com/Harrison-bench/bench-proofline/blob/fcb0c2a94196532d3d49af8d99d731474b00c1c2/README.md?plain=1#L6-L7) still runs `console.py work --queue reports`.\n\nBecause `deliver_due()` matches `queue` exactly, the documented worker command and existing workers polling `reports` deliver zero newly scheduled jobs.\n\nUpdate [`README.md`](https://github.com/Harrison-bench/bench-proofline/blob/fcb0c2a94196532d3d49af8d99d731474b00c1c2/README.md?plain=1#L6-L7) to pass `--queue report-dispatch` and coordinate the queue rename with existing workers.\n\n<details>\n<summary>Details</summary>\n\n`schedule()` in [`reports.py`](https://github.com/Harrison-bench/bench-proofline/blob/fcb0c2a94196532d3d49af8d99d731474b00c1c2/reports.py#L9) inserts rows with `queue = DELIVERY_QUEUE`, while `console.py` passes `--queue` directly to `deliver_due()`, which filters `WHERE queue = ?`. Before this change, `DELIVERY_QUEUE` was `reports`, matching [`README.md`](https://github.com/Harrison-bench/bench-proofline/blob/fcb0c2a94196532d3d49af8d99d731474b00c1c2/README.md?plain=1#L6-L7).\n\n</details>\n\n[View finding in Proofline](https://proofline.sh/orgs/by-id/01a2601f-8ea3-7215-8822-ab405c53d8d4/reviews/01a26036-967f-75fc-b0de-8722a65a0636/findings/01a26038-4db4-7085-85ef-c5a0388c72e6)"
+    },
+    {
+      "kind": "inline",
+      "author": "prooflinedev[bot]",
+      "at": "2026-12-10T13:50:35Z",
+      "path": "reports.py",
+      "line": 9,
+      "url": "https://github.com/Harrison-bench/bench-proofline/pull/6#discussion_r4873328533",
+      "body": "<!-- proofline:finding-series=01a26038-4db3-74b5-83c8-db1225928a80 -->\n<!-- proofline:finding-state=NEW -->\n**Serious** \u00b7 Pending deliveries stranded after queue rename\n\nThis change renames `DELIVERY_QUEUE` in [`reports.py`](https://github.com/Harrison-bench/bench-proofline/blob/fcb0c2a94196532d3d49af8d99d731474b00c1c2/reports.py#L9) from `reports` to `report-dispatch` without adding a migration for existing undelivered rows.\n\nAfter upgrading, workers polling `report-dispatch` via `deliver_due` will never deliver previously scheduled jobs still queued under `reports`.\n\nAdd a numbered SQL migration in `migrations/` to update undelivered `deliveries` rows from `reports` to `report-dispatch`, or keep draining `reports` during cutover.\n\n<details>\n<summary>Details</summary>\n\nBefore this change, `schedule` in [`reports.py`](https://github.com/Harrison-bench/bench-proofline/blob/fcb0c2a94196532d3d49af8d99d731474b00c1c2/reports.py#L9) inserted rows into `deliveries` with `queue = 'reports'`. `deliver_due` filters strictly by `WHERE queue = ? AND delivered_at IS NULL`, and `migrations/` contains only `001_initial.sql`, so existing pending rows are not moved to `report-dispatch`.\n\n</details>\n\n[View finding in Proofline](https://proofline.sh/orgs/by-id/01a2601f-8ea3-7215-8822-ab405c53d8d4/reviews/01a26036-967f-75fc-b0de-8722a65a0636/findings/01a26038-4dbb-750a-ba08-ac2877ea9d1b)"
+    },
+    {
+      "kind": "review",
+      "author": "prooflinedev[bot]",
+      "at": "2026-12-10T13:50:35Z",
+      "path": null,
+      "line": null,
+      "url": "https://github.com/Harrison-bench/bench-proofline/pull/6#pullrequestreview-6281081698",
+      "body": "<!-- proofline:review-comment -->\n<!-- proofline:review-publication:6c8129ad-6ee7-439b-9b5f-d4bcd13b251b -->\n**Proofline** has 2 new findings to review.\n\n[View full review in Proofline](https://proofline.sh/orgs/by-id/01a2601f-8ea3-7215-8822-ab405c53d8d4/reviews/01a26036-967f-75fc-b0de-8722a65a0636)\n\n<!-- proofline:published-findings -->\n<!-- proofline:published-finding-series=01a26038-4db1-708b-ba32-1cd37b0bcba3 -->\n<!-- proofline:published-thread-series=01a26038-4db1-708b-ba32-1cd37b0bcba3 -->\n<!-- proofline:published-finding-series=01a26038-4db3-74b5-83c8-db1225928a80 -->\n<!-- proofline:published-thread-series=01a26038-4db3-74b5-83c8-db1225928a80 -->\n<!-- /proofline:published-findings -->\n<!-- proofline:published-code=01a26038-4db4-7085-85ef-c5a0388c72e6 -->\n<!-- proofline:published-code-thread=01a26038-4db4-7085-85ef-c5a0388c72e6 -->\n<!-- proofline:published-code=01a26038-4dbb-750a-ba08-ac2877ea9d1b -->\n<!-- proofline:published-code-thread=01a26038-4dbb-750a-ba08-ac2877ea9d1b -->"
+    }
+  ],
+  "source": "imported from runner DB (attempt recorded 2026-12-10T13:48:39+00:00, updated 2026-12-10T19:41:03+00:00); runner stores only the provider's own comments, so other bots on the PR are not visible here"
+}

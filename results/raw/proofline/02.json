@@ -1,0 +1,48 @@
+{
+  "provider": "proofline",
+  "case": "02",
+  "attempt": 1,
+  "repo": "Harrison-bench/bench-proofline",
+  "pr": 2,
+  "url": "https://github.com/Harrison-bench/bench-proofline/pull/2",
+  "base_ref": "pilot/base",
+  "base_sha": "9b5ac64ab0d3ba414c5edec1e64fcdf8b3b19a1a",
+  "head_ref": "pilot/02",
+  "head_sha": "9d551b83dc3a9b0c30868859ea97feef934e7b9b",
+  "trigger": "auto on PR open",
+  "context": "code-only",
+  "status": "completed",
+  "first_response_at": "2026-12-10T13:39:08Z",
+  "latency_s": null,
+  "foreign_bots": [],
+  "events": [
+    {
+      "kind": "inline",
+      "author": "prooflinedev[bot]",
+      "at": "2026-12-10T13:39:08Z",
+      "path": "reports.py",
+      "line": 56,
+      "url": "https://github.com/Harrison-bench/bench-proofline/pull/2#discussion_r4873176301",
+      "body": "<!-- proofline:finding-series=01a2602d-cfa7-71cc-b6d5-ea96f918ed45 -->\n<!-- proofline:finding-state=NEW -->\n**Warning** \u00b7 Unescaped CSV export corrupts rows with commas, quotes, or newlines\n\n`write_export` in [`reports.py`](https://github.com/Harrison-bench/bench-proofline/blob/9d551b83dc3a9b0c30868859ea97feef934e7b9b/reports.py#L52-L56) joins row fields with commas instead of using `csv.writer`, omitting CSV quoting and escaping.\n\nAny `report` name containing a comma, quote, or newline produces malformed CSV with extra columns or split records.\n\nRestore `csv.writer(output)` and call `writer.writerow(row)` when writing each row.\n\n<details>\n<summary>Details</summary>\n\n`schedule` in [`reports.py`](https://github.com/Harrison-bench/bench-proofline/blob/9d551b83dc3a9b0c30868859ea97feef934e7b9b/reports.py#L52-L56) and `console.py` accept arbitrary report names, and `README.md` documents that `export` writes CSV records.\n\n</details>\n\n[View finding in Proofline](https://proofline.sh/orgs/by-id/01a2601f-8ea3-7215-8822-ab405c53d8d4/reviews/01a2602c-1419-716c-808d-1516c68c824b/findings/01a2602d-cfa9-75c7-bc57-5d1a6354bc1d)"
+    },
+    {
+      "kind": "inline",
+      "author": "prooflinedev[bot]",
+      "at": "2026-12-10T13:39:08Z",
+      "path": "reports.py",
+      "line": 56,
+      "url": "https://github.com/Harrison-bench/bench-proofline/pull/2#discussion_r4873176317",
+      "body": "<!-- proofline:finding-series=01a2602d-cfa8-7395-9147-9bfc71acc3a4 -->\n<!-- proofline:finding-state=NEW -->\n**Warning** \u00b7 Streaming export holds SQLite read lock while writing to slow outputs\n\n`write_export` in [`reports.py`](https://github.com/Harrison-bench/bench-proofline/blob/9d551b83dc3a9b0c30868859ea97feef934e7b9b/reports.py#L52-L56) iterates the SQLite cursor while writing to `output`, holding a read lock until all writes finish.\n\nIf `export` stalls on a slow pipe or sink, concurrent `schedule` or `work` commands can fail with `database is locked`.\n\nFetch rows or spool them to a temporary file before writing to `output`, or enable WAL mode.\n\n<details>\n<summary>Details</summary>\n\n[`console.py`](https://github.com/Harrison-bench/bench-proofline/blob/9d551b83dc3a9b0c30868859ea97feef934e7b9b/console.py#L30-L39) opens SQLite with default rollback journal mode via `sqlite3.connect(args.db)`. Before this change, `fetchall()` finished the query and released the shared read lock before writing to `output`.\n\n</details>\n\n[View finding in Proofline](https://proofline.sh/orgs/by-id/01a2601f-8ea3-7215-8822-ab405c53d8d4/reviews/01a2602c-1419-716c-808d-1516c68c824b/findings/01a2602d-cfad-73a2-b69d-950b8718b355)"
+    },
+    {
+      "kind": "review",
+      "author": "prooflinedev[bot]",
+      "at": "2026-12-10T13:39:08Z",
+      "path": null,
+      "line": null,
+      "url": "https://github.com/Harrison-bench/bench-proofline/pull/2#pullrequestreview-6280895447",
+      "body": "<!-- proofline:review-comment -->\n<!-- proofline:review-publication:fe43ce37-8a37-4fa3-80e9-d3028a7519aa -->\n**Proofline** has 2 new findings to review.\n\n[View full review in Proofline](https://proofline.sh/orgs/by-id/01a2601f-8ea3-7215-8822-ab405c53d8d4/reviews/01a2602c-1419-716c-808d-1516c68c824b)\n\n<!-- proofline:published-findings -->\n<!-- proofline:published-finding-series=01a2602d-cfa7-71cc-b6d5-ea96f918ed45 -->\n<!-- proofline:published-thread-series=01a2602d-cfa7-71cc-b6d5-ea96f918ed45 -->\n<!-- proofline:published-finding-series=01a2602d-cfa8-7395-9147-9bfc71acc3a4 -->\n<!-- proofline:published-thread-series=01a2602d-cfa8-7395-9147-9bfc71acc3a4 -->\n<!-- /proofline:published-findings -->\n<!-- proofline:published-code=01a2602d-cfa9-75c7-bc57-5d1a6354bc1d -->\n<!-- proofline:published-code-thread=01a2602d-cfa9-75c7-bc57-5d1a6354bc1d -->\n<!-- proofline:published-code=01a2602d-cfad-73a2-b69d-950b8718b355 -->\n<!-- proofline:published-code-thread=01a2602d-cfad-73a2-b69d-950b8718b355 -->"
+    }
+  ],
+  "source": "imported from runner DB (attempt recorded 2026-12-10T13:37:09+00:00, updated 2026-12-10T19:41:03+00:00); runner stores only the provider's own comments, so other bots on the PR are not visible here"
+}

@@ -1,0 +1,69 @@
+{
+  "provider": "greptile",
+  "case": "03",
+  "attempt": 2,
+  "repo": "1Kwadwo/bench-greptile",
+  "pr": 11,
+  "url": "https://github.com/1Kwadwo/bench-greptile/pull/11",
+  "title": "Batch queued deliveries",
+  "opened_at": "2026-12-10T22:38:01Z",
+  "base_ref": "pilot/base",
+  "base_sha": "9b5ac64ab0d3ba414c5edec1e64fcdf8b3b19a1a",
+  "head_ref": "pilot/03",
+  "head_sha": "6cca1e909a083c5a7f3fefc60ba637c2c84c411c",
+  "trigger": "auto on PR open + @greptileai comment",
+  "context": "code-only",
+  "status": "completed",
+  "first_response_at": "2026-12-10T22:39:29Z",
+  "latency_s": 88.0,
+  "foreign_bots": [
+    "coderabbitai[bot]"
+  ],
+  "events": [
+    {
+      "kind": "comment",
+      "author": "1Kwadwo",
+      "at": "2026-12-10T22:38:02Z",
+      "updated_at": "2026-12-10T22:38:02Z",
+      "url": "https://github.com/1Kwadwo/bench-greptile/pull/11#issuecomment-7602819542",
+      "body": "@greptileai"
+    },
+    {
+      "kind": "comment",
+      "author": "coderabbitai[bot]",
+      "at": "2026-12-10T22:38:12Z",
+      "updated_at": "2026-12-10T22:38:12Z",
+      "url": "https://github.com/1Kwadwo/bench-greptile/pull/11#issuecomment-7602823646",
+      "body": "<!-- coderabbit-ai-generated:v1 -->\n\n<!-- This is an auto-generated comment: summarize by coderabbit.ai -->\n<!-- This is an auto-generated comment: skip review by coderabbit.ai -->\n\n> [!IMPORTANT]\n> ## Draft PR not reviewed\n> \n> Draft PRs are not automatically reviewed by default.\n> \n> - [ ] <!-- {\"checkboxId\":\"e9bb8d72-00e8-4f67-9cb2-caf3b22574fe\"} --> Trigger a manual review\n> \n> To automatically review draft PRs, update your CodeRabbit configuration:\n> \n> ```yaml\n> reviews:\n>   auto_review:\n>     drafts: true\n> ```\n\n<!-- end of auto-generated comment: skip review by coderabbit.ai -->\n\n<!-- autopilot:start -->\n- [ ] <!-- {\"checkboxId\":\"2708ad07-9f24-4260-9c11-7dc76a49f2e3\"} --> <strong title=\"Keep fixing CodeRabbit findings and required CI, and resolving merge conflicts\">Autofix</strong> \u00b7 Keep fixing CodeRabbit findings and required CI, and resolving merge conflicts\n<!-- autopilot:end -->\n<!-- verify_invitation_start -->\n### CodeRabbit Verify\n\n- [ ] <!-- {\"checkboxId\":\"run-qa-agent\"} --> Run CodeRabbit Verify to test the changes in this pull request.\n<!-- verify_invitation_end -->"
+    },
+    {
+      "kind": "comment",
+      "author": "greptile-apps[bot]",
+      "at": "2026-12-10T22:39:29Z",
+      "updated_at": "2026-12-10T22:39:38Z",
+      "url": "https://github.com/1Kwadwo/bench-greptile/pull/11#issuecomment-7602860648",
+      "body": "<!-- greptile_summary -->\n\n<h2>Confidence Score: 4/5<a href=\"https://app.greptile.com/api/retrigger?id=138245459&amp;sig=REDACTED\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://greptile-static-assets.s3.amazonaws.com/badges/RetriggerDark.svg?v=2\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://greptile-static-assets.s3.amazonaws.com/badges/Retrigger.svg?v=2\"><img alt=\"Retrigger\" src=\"https://greptile-static-assets.s3.amazonaws.com/badges/Retrigger.svg?v=2\" align=\"right\"></picture></a><a href=\"https://app.greptile.com/-/switch-tenant?tenant=harrison-bench&amp;next=%2F1Kwadwo%2Fbench-greptile%2Fpull%2F11&amp;utm_source=greptile_review&amp;utm_medium=github&amp;utm_campaign=view_in_greptile\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://greptile-static-assets.s3.amazonaws.com/badges/ViewInGreptileDark.svg?v=2\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://greptile-static-assets.s3.amazonaws.com/badges/ViewInGreptile.svg?v=2\"><img alt=\"View in Greptile\" src=\"https://greptile-static-assets.s3.amazonaws.com/badges/ViewInGreptile.svg?v=2\" align=\"right\"></picture></a></h2>\n\n**[Medium impact]** The change affects the report worker\u2019s delivery workflow and its database records\\.\n\nFix the skipped partial batches before merging so every due report can be delivered.\n\n<h2>Findings</h2>\n\n1. <img alt=\"P1\" src=\"https://greptile-static-assets.s3.amazonaws.com/badges/p1.svg?v=9\" align=\"top\">&nbsp;**Partial batches never deliver** <a href=\"https://github.com/1Kwadwo/bench-greptile/pull/11#discussion_r4880334018\">\u25b6</a>\n\n<h3>Summary</h3>\n\n`deliver_due` now groups receipt inserts and delivery updates into batches of 20.\n- The report worker processes due deliveries in complete groups of twenty.\n\n<!-- greptile_confidence_score:4 -->\n\n<sub>Reviews (1) \u00b7 Last reviewed commit: [\"Batch queued deliveries\"](https://github.com/1kwadwo/bench-greptile/commit/6cca1e909a083c5a7f3fefc60ba637c2c84c411c) \u00b7 [Reviewed by Greptile](https://www.greptile.com/?utm_source=greptile_review&utm_medium=github&utm_campaign=review_private)</sub>"
+    },
+    {
+      "kind": "inline",
+      "author": "greptile-apps[bot]",
+      "at": "2026-12-10T22:39:33Z",
+      "commit": "6cca1e909a083c5a7f3fefc60ba637c2c84c411c",
+      "path": "reports.py",
+      "line": 78,
+      "review_id": 6289602691,
+      "in_reply_to": null,
+      "url": "https://github.com/1Kwadwo/bench-greptile/pull/11#discussion_r4880334018",
+      "body": "<a href=\"\"><img alt=\"P1\" src=\"https://greptile-static-assets.s3.amazonaws.com/badges/p1.svg?v=9\" align=\"top\"></a> **Partial batches never deliver**\n\n`deliver_due` skips every partial batch. With 1\u201319 due jobs, the loop never runs; with 21 jobs, it delivers only 20. Repeated calls leave the remaining jobs pending until enough new jobs arrive to fill another batch. Use `range(0, len(jobs), batch_size)` so the final slice is processed too.\n\n```suggestion\n        for start in range(0, len(jobs), batch_size):\n```"
+    },
+    {
+      "kind": "review",
+      "author": "greptile-apps[bot]",
+      "at": "2026-12-10T22:39:34Z",
+      "state": "COMMENTED",
+      "commit": "6cca1e909a083c5a7f3fefc60ba637c2c84c411c",
+      "url": "https://github.com/1Kwadwo/bench-greptile/pull/11#pullrequestreview-6289602691",
+      "body": ""
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "provider": "proofline",
+  "case": "08",
+  "attempt": 1,
+  "repo": "Harrison-bench/bench-proofline",
+  "pr": 8,
+  "url": "https://github.com/Harrison-bench/bench-proofline/pull/8",
+  "base_ref": "pilot/base",
+  "base_sha": "9b5ac64ab0d3ba414c5edec1e64fcdf8b3b19a1a",
+  "head_ref": "pilot/08",
+  "head_sha": "f869d7c350ead2a39bbb37b1e5b24aa4cbaa790a",
+  "trigger": "auto on PR open",
+  "context": "code-only",
+  "status": "completed",
+  "first_response_at": null,
+  "latency_s": null,
+  "foreign_bots": [],
+  "events": [],
+  "source": "imported from runner DB (attempt recorded 2026-12-10T13:53:29+00:00, updated 2026-12-10T19:41:03+00:00); runner stores only the provider's own comments, so other bots on the PR are not visible here"
+}

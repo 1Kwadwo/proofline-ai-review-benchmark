@@ -1,0 +1,30 @@
+{
+  "provider": "proofline",
+  "case": "04",
+  "attempt": 1,
+  "repo": "Harrison-bench/bench-proofline",
+  "pr": 9,
+  "url": "https://github.com/Harrison-bench/bench-proofline/pull/9",
+  "title": "Retire the legacy delivery column",
+  "opened_at": "2026-12-11 ~15:23-15:29Z",
+  "base_ref": "pilot/base",
+  "base_sha": "9b5ac64",
+  "head_ref": "snap/04",
+  "head_sha": "420baea889887b127f1c87d99f728e40f7664996",
+  "trigger": "auto on PR open",
+  "context": "with-snapshot",
+  "status": "completed",
+  "first_response_at": null,
+  "latency_s": null,
+  "foreign_bots": [],
+  "source": "transcribed from the GitHub PR and Checks pages (this harness's token cannot read Harrison-bench)",
+  "note": "A CodeRabbit check run appears on these commits; its id predates these PRs (left from an earlier install on the org, since removed) and it posted no comments.",
+  "events": [
+    {
+      "kind": "check_run",
+      "author": "prooflinedev[bot]",
+      "url": "https://github.com/Harrison-bench/bench-proofline/pull/9/checks?check_run_id=150080252266",
+      "body": "Proofline review finished: no new findings. No new findings in this review. (succeeded in 1m 43s)"
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "provider": "proofline",
+  "case": "06",
+  "attempt": 1,
+  "repo": "Harrison-bench/bench-proofline",
+  "pr": 11,
+  "url": "https://github.com/Harrison-bench/bench-proofline/pull/11",
+  "title": "Use the new delivery queue",
+  "opened_at": "2026-12-11 ~15:23-15:29Z",
+  "base_ref": "pilot/base",
+  "base_sha": "9b5ac64",
+  "head_ref": "snap/06",
+  "head_sha": "fcb0c2a94196532d3d49af8d99d731474b00c1c2",
+  "trigger": "auto on PR open",
+  "context": "with-snapshot",
+  "status": "completed",
+  "first_response_at": null,
+  "latency_s": null,
+  "foreign_bots": [],
+  "source": "transcribed from the GitHub PR and Checks pages (this harness's token cannot read Harrison-bench)",
+  "note": "A CodeRabbit check run appears on these commits; its id predates these PRs (left from an earlier install on the org, since removed) and it posted no comments.",
+  "events": [
+    {
+      "kind": "review",
+      "author": "prooflinedev[bot]",
+      "body": "Proofline has 2 new findings to review."
+    },
+    {
+      "kind": "inline",
+      "author": "prooflinedev[bot]",
+      "path": "reports.py",
+      "body": "Serious \u00b7 Queue rename breaks workers subscribed to reports\n\nChanging DELIVERY_QUEUE in reports.py from \"reports\" to \"report-dispatch\" breaks workers polling --queue reports, including the command documented in README.md.\n\nRunning console.py work --queue reports delivers zero newly scheduled jobs and leaves them pending indefinitely in deliveries.\n\nUpdate README.md and coordinate worker subscriptions to \"report-dispatch\", or accept both queue names in deliver_due during the transition."
+    },
+    {
+      "kind": "inline",
+      "author": "prooflinedev[bot]",
+      "path": "reports.py",
+      "body": "Serious \u00b7 Pending deliveries on old queue are stranded after queue rename\n\nThis change renames DELIVERY_QUEUE in reports.py from reports to report-dispatch without migrating existing undelivered rows in deliveries.\n\nWhen workers switch to --queue report-dispatch, deliver_due in reports.py filters by exact queue, leaving jobs scheduled before this change permanently pending.\n\nAdd a migration in migrations/ to move undelivered rows to report-dispatch, or keep a worker draining reports."
+    },
+    {
+      "kind": "check_run",
+      "author": "prooflinedev[bot]",
+      "body": "Proofline review finished: 2 findings in this run (succeeded in 2m)"
+    }
+  ]
+}

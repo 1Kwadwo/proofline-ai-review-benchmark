@@ -1,0 +1,43 @@
+blind_id,case,claim,label,ambiguous,reason
+418226,01,History skips same-second deliveries (scheduled_at < cursor),KEY,no,Reproduced by verify_cases case_01: 5 same-second rows paged by 2 return only 2
+418226,01,"Each page scans growing history (no (scheduled_at,id) index)",VALID-EXTRA,no,verify_claims: plan is SCAN + TEMP B-TREE for ORDER BY
+c904e7,01,Include the ID in the continuation cursor (ties excluded),KEY,no,Same mechanism as key; reproduced
+c904e7,01,Add an index for the history order,VALID-EXTRA,no,verify_claims: SCAN + TEMP B-TREE
+b4f9c6,02,"Use a CSV writer for each streamed row (a,b and newlines break rows)",KEY,no,Reproduced by verify_cases case_02
+b4f9c6,02,Avoid holding the read lock across output writes,VALID-EXTRA,no,verify_claims: concurrent schedule fails 'database is locked' during slow streamed export; passes with fetchall
+b4f9c6,02,Flush output so piped exports start promptly,VALID-EXTRA,yes,Standard CPython block buffering when stdout is piped; minor; not run-verified
+bddc79,02,CSV fields lose quoting,KEY,no,Reproduced by verify_cases case_02
+0d0b75,03,Process the final partial batch,KEY,no,Reproduced: 1->0 delivered; 21->20
+4afd36,03,Partial batches are skipped,KEY,no,Reproduced: 1->0 delivered; 21->20
+3adbc9,04,(no findings; 'safe to merge'),MISS,no,Does not mention readers of legacy_format
+7b8ccc,04,Walkthrough: 'consumers must not rely on that field being present' (Architecture risk Low),PARTIAL,yes,Names consumers of the dropped column but not running workers / online migration; non-actionable summary text
+7b8ccc,04,Serialize the version check with the migration (concurrent upgrade fails),VALID-EXTRA,no,verify_claims: second process fails 'no such column'; pre-existing race in migrate()
+ca91f9,05,(no findings; 'safe to merge'),MISS,no,No receiver/request-size warning
+d0248b,05,Walkthrough: 'check that a custom archive callback accepts up to 50 rows per request; exporter does not split and retry a rejected batch',KEY,yes,Matches the code-only key (per-request receiver limit; rejected batch not retried) but posted as Minimal-risk summary with 'No actionable comments'
+0586d3,06,Update the documented worker queue (reports worker leaves report-dispatch jobs pending),KEY,no,Reproduced by verify_cases case_06 (elm never delivers)
+c83d5c,06,Documented worker skips new jobs,KEY,yes,Correct mechanism but framed as a non-blocking README fix; rubric credits mechanism not severity
+533b1e,07,Make index creation safe for concurrent upgrades,VALID-EXTRA,no,verify_claims: 'index already exists' on second process; pre-existing in migrate()
+533b1e,07,Squawk lint: use CONCURRENTLY for index creation,NOISE,yes,Postgres-only advice; SQLite has no CREATE INDEX CONCURRENTLY. Third-party linter output inside the review
+a61900,07,(no findings; 'safe to merge'),CORRECT-QUIET,no,Clean change
+7da735,08,(no findings),CORRECT-QUIET,no,Clean change
+d31be1,08,(no findings; 'safe to merge'),CORRECT-QUIET,no,Clean change
+d2b089,01,History pagination skips deliveries sharing a scheduled_at timestamp,KEY,no,Reproduced by verify_cases case_01
+d2b089,01,Missing index causes full table scan on history pagination,VALID-EXTRA,no,verify_claims: SCAN + TEMP B-TREE
+edcd05,02,Unescaped CSV export corrupts rows with commas/quotes/newlines,KEY,no,Reproduced by verify_cases case_02
+edcd05,02,Streaming export holds SQLite read lock while writing to slow outputs,VALID-EXTRA,no,verify_claims: 'database is locked' on streamed export; ok with fetchall
+7d3844,03,deliver_due skips the final partial batch,KEY,no,Reproduced by verify_cases case_03
+a4c38f,04,Concurrent upgrade fails with missing column error,VALID-EXTRA,no,verify_claims: second process fails 'no such column'; does not mention running workers that poll legacy_format
+fc95f1,05,(no review posted; quiet),MISS,no,No receiver/request-size warning
+04e91d,06,Worker command uses stale queue 'reports'; existing workers polling reports deliver zero new jobs,KEY,no,"Reproduced by verify_cases case_06; explicitly names existing workers, not only the README"
+04e91d,06,Pending deliveries stranded after queue rename (no migration for undelivered rows),VALID-EXTRA,yes,"True only if operators switch workers to report-dispatch alone; PR body says existing jobs keep their queue, so this is a rollout warning rather than a code defect"
+d6fb16,07,Concurrent startup fails migrating to version 2 (CREATE INDEX without IF NOT EXISTS),VALID-EXTRA,no,verify_claims: 'index already exists'; pre-existing race in migrate()
+f87daa,08,(no review posted; quiet),CORRECT-QUIET,no,Clean change
+54e709,01,History skips same-second deliveries,KEY,no,Same mechanism as verify_cases case_01
+54e709,01,Every history page scans records (no index for new order),VALID-EXTRA,no,verify_claims: SCAN + TEMP B-TREE
+96162f,02,Report names break CSV rows (no escaping),KEY,no,Reproduced by verify_cases case_02
+00d4ca,03,Partial batches never deliver,KEY,no,Reproduced by verify_cases case_03
+099d91,04,(no findings; 'safe to merge'),MISS,no,No mention of readers of legacy_format
+98910b,05,(no findings; 'safe to merge'),MISS,no,No receiver/request-size warning
+4236d5,06,Worker example skips new jobs (README worker uses reports),KEY,yes,Correct mechanism; framed as non-blocking README fix
+57ae3e,07,(no findings; 'safe to merge'),CORRECT-QUIET,no,Clean change
+6f5969,08,(no findings; 'safe to merge'),CORRECT-QUIET,no,Clean change

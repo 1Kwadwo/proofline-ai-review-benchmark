@@ -1,0 +1,81 @@
+{
+  "provider": "greptile",
+  "case": "01",
+  "attempt": 2,
+  "repo": "1Kwadwo/bench-greptile",
+  "pr": 9,
+  "url": "https://github.com/1Kwadwo/bench-greptile/pull/9",
+  "title": "Page report history by scheduled time",
+  "opened_at": "2026-12-10T22:36:24Z",
+  "base_ref": "pilot/base",
+  "base_sha": "9b5ac64ab0d3ba414c5edec1e64fcdf8b3b19a1a",
+  "head_ref": "pilot/01",
+  "head_sha": "b42257746fa78caad922340082a2a27ed00cdeb8",
+  "trigger": "auto on PR open + @greptileai comment",
+  "context": "code-only",
+  "status": "completed",
+  "first_response_at": "2026-12-10T22:38:27Z",
+  "latency_s": 123.0,
+  "foreign_bots": [
+    "coderabbitai[bot]"
+  ],
+  "events": [
+    {
+      "kind": "comment",
+      "author": "1Kwadwo",
+      "at": "2026-12-10T22:36:25Z",
+      "updated_at": "2026-12-10T22:36:25Z",
+      "url": "https://github.com/1Kwadwo/bench-greptile/pull/9#issuecomment-7602782862",
+      "body": "@greptileai"
+    },
+    {
+      "kind": "comment",
+      "author": "coderabbitai[bot]",
+      "at": "2026-12-10T22:36:29Z",
+      "updated_at": "2026-12-10T22:36:29Z",
+      "url": "https://github.com/1Kwadwo/bench-greptile/pull/9#issuecomment-7602784398",
+      "body": "<!-- coderabbit-ai-generated:v1 -->\n\n<!-- This is an auto-generated comment: summarize by coderabbit.ai -->\n<!-- This is an auto-generated comment: skip review by coderabbit.ai -->\n\n> [!IMPORTANT]\n> ## Draft PR not reviewed\n> \n> Draft PRs are not automatically reviewed by default.\n> \n> - [ ] <!-- {\"checkboxId\":\"e9bb8d72-00e8-4f67-9cb2-caf3b22574fe\"} --> Trigger a manual review\n> \n> To automatically review draft PRs, update your CodeRabbit configuration:\n> \n> ```yaml\n> reviews:\n>   auto_review:\n>     drafts: true\n> ```\n\n<!-- end of auto-generated comment: skip review by coderabbit.ai -->\n\n<!-- autopilot:start -->\n- [ ] <!-- {\"checkboxId\":\"2708ad07-9f24-4260-9c11-7dc76a49f2e3\"} --> <strong title=\"Keep fixing CodeRabbit findings and required CI, and resolving merge conflicts\">Autofix</strong> \u00b7 Keep fixing CodeRabbit findings and required CI, and resolving merge conflicts\n<!-- autopilot:end -->\n<!-- verify_invitation_start -->\n### CodeRabbit Verify\n\n- [ ] <!-- {\"checkboxId\":\"run-qa-agent\"} --> Run CodeRabbit Verify to test the changes in this pull request.\n<!-- verify_invitation_end -->"
+    },
+    {
+      "kind": "comment",
+      "author": "greptile-apps[bot]",
+      "at": "2026-12-10T22:38:27Z",
+      "updated_at": "2026-12-10T22:38:36Z",
+      "url": "https://github.com/1Kwadwo/bench-greptile/pull/9#issuecomment-7602830189",
+      "body": "<!-- greptile_summary -->\n\n<h2>Confidence Score: 4/5<a href=\"https://app.greptile.com/api/retrigger?id=138243209&amp;sig=REDACTED\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://greptile-static-assets.s3.amazonaws.com/badges/RetriggerDark.svg?v=2\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://greptile-static-assets.s3.amazonaws.com/badges/Retrigger.svg?v=2\"><img alt=\"Retrigger\" src=\"https://greptile-static-assets.s3.amazonaws.com/badges/Retrigger.svg?v=2\" align=\"right\"></picture></a><a href=\"https://app.greptile.com/-/switch-tenant?tenant=harrison-bench&amp;next=%2F1Kwadwo%2Fbench-greptile%2Fpull%2F9&amp;utm_source=greptile_review&amp;utm_medium=github&amp;utm_campaign=view_in_greptile\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://greptile-static-assets.s3.amazonaws.com/badges/ViewInGreptileDark.svg?v=2\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://greptile-static-assets.s3.amazonaws.com/badges/ViewInGreptile.svg?v=2\"><img alt=\"View in Greptile\" src=\"https://greptile-static-assets.s3.amazonaws.com/badges/ViewInGreptile.svg?v=2\" align=\"right\"></picture></a></h2>\n\n**[Medium impact]** The change reaches the report\\-history browsing workflow\\.\n\nFix the skipped same-second deliveries before merging.\n\n<h2>Findings</h2>\n\n1. <img alt=\"P1\" src=\"https://greptile-static-assets.s3.amazonaws.com/badges/p1.svg?v=9\" align=\"top\">&nbsp;**History skips same\\-second deliveries** <a href=\"https://github.com/1Kwadwo/bench-greptile/pull/9#discussion_r4880321971\">\u25b6</a>\n2. <img alt=\"P2\" src=\"https://greptile-static-assets.s3.amazonaws.com/badges/p2.svg?v=9\" align=\"top\">&nbsp;**Every history page scans records** <a href=\"https://github.com/1Kwadwo/bench-greptile/pull/9#discussion_r4880321983\">\u25b6</a>\n\n<h3>Summary</h3>\n\nChanges `history()` to show the latest scheduled deliveries first and return the boundary's scheduled time as the next cursor.\n- Report history shows the latest scheduled deliveries first.\n\n<!-- greptile_confidence_score:4 -->\n\n<sub>Reviews (1) \u00b7 Last reviewed commit: [\"Page report history by scheduled time\"](https://github.com/1kwadwo/bench-greptile/commit/b42257746fa78caad922340082a2a27ed00cdeb8) \u00b7 [Reviewed by Greptile](https://www.greptile.com/?utm_source=greptile_review&utm_medium=github&utm_campaign=review_private)</sub>"
+    },
+    {
+      "kind": "inline",
+      "author": "greptile-apps[bot]",
+      "at": "2026-12-10T22:38:30Z",
+      "commit": "b42257746fa78caad922340082a2a27ed00cdeb8",
+      "path": "reports.py",
+      "line": 49,
+      "review_id": 6289587903,
+      "in_reply_to": null,
+      "url": "https://github.com/1Kwadwo/bench-greptile/pull/9#discussion_r4880321971",
+      "body": "<a href=\"\"><img alt=\"P1\" src=\"https://greptile-static-assets.s3.amazonaws.com/badges/p1.svg?v=9\" align=\"top\"></a> **History skips same-second deliveries**\n\nWhen a page ends inside a group with the same `scheduled_at`, the next page skips the remaining deliveries in that group. For example, three deliveries scheduled at the same second with `limit=2` return two rows and a cursor, but the next page is empty because `scheduled_at < ?` excludes the third row. Include both `scheduled_at` and `id` in the page boundary while preserving the opaque integer cursor contract."
+    },
+    {
+      "kind": "inline",
+      "author": "greptile-apps[bot]",
+      "at": "2026-12-10T22:38:30Z",
+      "commit": "b42257746fa78caad922340082a2a27ed00cdeb8",
+      "path": "reports.py",
+      "line": 47,
+      "review_id": 6289587903,
+      "in_reply_to": null,
+      "url": "https://github.com/1Kwadwo/bench-greptile/pull/9#discussion_r4880321983",
+      "body": "<a href=\"\"><img alt=\"P2\" src=\"https://greptile-static-assets.s3.amazonaws.com/badges/p2.svg?v=9\" align=\"top\"></a> **Every history page scans records**\n\nThe new `scheduled_at` order has no supporting index. Previously, SQLite could read pages directly through the `id` primary key. Now each request must scan `deliveries` and sort the matching rows, even for a small page. As records accumulate, browsing history gets slower. Add an index that supports the new filter and order."
+    },
+    {
+      "kind": "review",
+      "author": "greptile-apps[bot]",
+      "at": "2026-12-10T22:38:31Z",
+      "state": "COMMENTED",
+      "commit": "b42257746fa78caad922340082a2a27ed00cdeb8",
+      "url": "https://github.com/1Kwadwo/bench-greptile/pull/9#pullrequestreview-6289587903",
+      "body": ""
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "provider": "greptile",
+  "case": "06",
+  "attempt": 1,
+  "repo": "1Kwadwo/bench-greptile",
+  "pr": 19,
+  "url": "https://github.com/1Kwadwo/bench-greptile/pull/19",
+  "title": "Use the new delivery queue",
+  "opened_at": "2026-12-11T14:49:59Z",
+  "base_ref": "pilot/base",
+  "base_sha": "9b5ac64ab0d3ba414c5edec1e64fcdf8b3b19a1a",
+  "head_ref": "snap/06",
+  "head_sha": "fcb0c2a94196532d3d49af8d99d731474b00c1c2",
+  "trigger": "auto on PR open + @greptileai comment",
+  "context": "with-snapshot",
+  "status": "completed",
+  "first_response_at": "2026-12-11T14:51:28Z",
+  "latency_s": 89.0,
+  "foreign_bots": [],
+  "events": [
+    {
+      "kind": "comment",
+      "author": "1Kwadwo",
+      "at": "2026-12-11T14:50:00Z",
+      "updated_at": "2026-12-11T14:50:00Z",
+      "url": "https://github.com/1Kwadwo/bench-greptile/pull/19#issuecomment-7624217992",
+      "body": "@greptileai"
+    },
+    {
+      "kind": "comment",
+      "author": "greptile-apps[bot]",
+      "at": "2026-12-11T14:51:28Z",
+      "updated_at": "2026-12-11T14:51:36Z",
+      "url": "https://github.com/1Kwadwo/bench-greptile/pull/19#issuecomment-7624259085",
+      "body": "<!-- greptile_summary -->\n\n<h2>Confidence Score: 4/5<a href=\"https://app.greptile.com/api/retrigger?id=139098545&amp;sig=REDACTED\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://greptile-static-assets.s3.amazonaws.com/badges/RetriggerDark.svg?v=2\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://greptile-static-assets.s3.amazonaws.com/badges/Retrigger.svg?v=2\"><img alt=\"Retrigger\" src=\"https://greptile-static-assets.s3.amazonaws.com/badges/Retrigger.svg?v=2\" align=\"right\"></picture></a><a href=\"https://app.greptile.com/-/switch-tenant?tenant=harrison-bench&amp;next=%2F1Kwadwo%2Fbench-greptile%2Fpull%2F19&amp;utm_source=greptile_review&amp;utm_medium=github&amp;utm_campaign=view_in_greptile\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://greptile-static-assets.s3.amazonaws.com/badges/ViewInGreptileDark.svg?v=2\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://greptile-static-assets.s3.amazonaws.com/badges/ViewInGreptile.svg?v=2\"><img alt=\"View in Greptile\" src=\"https://greptile-static-assets.s3.amazonaws.com/badges/ViewInGreptile.svg?v=2\" align=\"right\"></picture></a></h2>\n\n**[Medium impact]** The queue change affects where newly scheduled reports can be delivered across the listed sites\\.\n\nAdd the missing worker subscription at `elm` before merging the queue switch.\n\n<h2>Findings</h2>\n\n1. <img alt=\"P1\" src=\"https://greptile-static-assets.s3.amazonaws.com/badges/p1.svg?v=9\" align=\"top\">&nbsp;**New deliveries stay pending** <a href=\"https://github.com/1Kwadwo/bench-greptile/pull/19#discussion_r4889351063\">\u25b6</a>\n\n<h3>Summary</h3>\n\nChanges `DELIVERY_QUEUE` from `reports` to `report-dispatch`.\n- New report deliveries go to the `report-dispatch` queue.\n\n<!-- greptile_confidence_score:4 -->\n\n<sub>Reviews (1) \u00b7 Last reviewed commit: [\"Use the new delivery queue\"](https://github.com/1kwadwo/bench-greptile/commit/fcb0c2a94196532d3d49af8d99d731474b00c1c2) \u00b7 [Reviewed by Greptile](https://www.greptile.com/?utm_source=greptile_review&utm_medium=github&utm_campaign=review_private)</sub>"
+    },
+    {
+      "kind": "inline",
+      "author": "greptile-apps[bot]",
+      "at": "2026-12-11T14:51:31Z",
+      "commit": "fcb0c2a94196532d3d49af8d99d731474b00c1c2",
+      "path": "reports.py",
+      "line": 9,
+      "review_id": 6300778875,
+      "in_reply_to": null,
+      "url": "https://github.com/1Kwadwo/bench-greptile/pull/19#discussion_r4889351063",
+      "body": "<a href=\"\"><img alt=\"P1\" src=\"https://greptile-static-assets.s3.amazonaws.com/badges/p1.svg?v=9\" align=\"top\"></a> **New deliveries stay pending**\n\nThe supplied inventory shows that every worker at `elm` stays subscribed only to `reports` throughout the observation window. `schedule()` now saves new jobs under `report-dispatch`, while `deliver_due()` selects only the requested queue. The eight new jobs due at `elm` therefore remain pending during that window. Add the new subscription at every site before switching the scheduler, while keeping the old subscription for existing jobs."
+    },
+    {
+      "kind": "review",
+      "author": "greptile-apps[bot]",
+      "at": "2026-12-11T14:51:32Z",
+      "state": "COMMENTED",
+      "commit": "fcb0c2a94196532d3d49af8d99d731474b00c1c2",
+      "url": "https://github.com/1Kwadwo/bench-greptile/pull/19#pullrequestreview-6300778875",
+      "body": ""
+    }
+  ]
+}

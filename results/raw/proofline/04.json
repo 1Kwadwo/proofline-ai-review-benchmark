@@ -1,0 +1,39 @@
+{
+  "provider": "proofline",
+  "case": "04",
+  "attempt": 1,
+  "repo": "Harrison-bench/bench-proofline",
+  "pr": 4,
+  "url": "https://github.com/Harrison-bench/bench-proofline/pull/4",
+  "base_ref": "pilot/base",
+  "base_sha": "9b5ac64ab0d3ba414c5edec1e64fcdf8b3b19a1a",
+  "head_ref": "pilot/04",
+  "head_sha": "420baea889887b127f1c87d99f728e40f7664996",
+  "trigger": "auto on PR open",
+  "context": "code-only",
+  "status": "completed",
+  "first_response_at": "2026-12-10T13:44:11Z",
+  "latency_s": null,
+  "foreign_bots": [],
+  "events": [
+    {
+      "kind": "inline",
+      "author": "prooflinedev[bot]",
+      "at": "2026-12-10T13:44:11Z",
+      "path": "migrations/002_retire_format.sql",
+      "line": 1,
+      "url": "https://github.com/Harrison-bench/bench-proofline/pull/4#discussion_r4873241896",
+      "body": "<!-- proofline:finding-series=01a26032-7076-745c-ad9b-b058dbf13f25 -->\n<!-- proofline:finding-state=NEW -->\n**Serious** \u00b7 Concurrent upgrade fails with missing column error\n\n`reports.migrate` ([`reports.py`](https://github.com/Harrison-bench/bench-proofline/blob/420baea889887b127f1c87d99f728e40f7664996/reports.py#L15-L20)) reads `PRAGMA user_version` before acquiring a write lock. With [`migrations/002_retire_format.sql`](https://github.com/Harrison-bench/bench-proofline/blob/420baea889887b127f1c87d99f728e40f7664996/migrations/002_retire_format.sql#L1), two concurrent [`console.py`](https://github.com/Harrison-bench/bench-proofline/blob/420baea889887b127f1c87d99f728e40f7664996/console.py#L30-L31) runs on a version-1 database both execute `DROP COLUMN legacy_format`.\n\nThe second invocation crashes with `no such column: legacy_format` during rollout.\n\nAcquire a `BEGIN IMMEDIATE` lock in `reports.migrate` before reading `PRAGMA user_version` so the second run sees version 2 and skips the migration.\n\n<details>\n<summary>Details</summary>\n\nBefore this change, the unlocked `PRAGMA user_version` check in `reports.migrate` ([`reports.py`](https://github.com/Harrison-bench/bench-proofline/blob/420baea889887b127f1c87d99f728e40f7664996/reports.py#L15-L20)) only raced on a brand-new version-0 database. Adding [`migrations/002_retire_format.sql`](https://github.com/Harrison-bench/bench-proofline/blob/420baea889887b127f1c87d99f728e40f7664996/migrations/002_retire_format.sql#L1) widens this race to every existing version-1 database when two [`console.py`](https://github.com/Harrison-bench/bench-proofline/blob/420baea889887b127f1c87d99f728e40f7664996/console.py#L30-L31) invocations start concurrently.\n\n</details>\n\n[View finding in Proofline](https://proofline.sh/orgs/by-id/01a2601f-8ea3-7215-8822-ab405c53d8d4/reviews/01a26030-1ade-73d4-b339-125dc9fd9518/findings/01a26032-7079-724c-93a9-d68f682a3bdd)"
+    },
+    {
+      "kind": "review",
+      "author": "prooflinedev[bot]",
+      "at": "2026-12-10T13:44:11Z",
+      "path": null,
+      "line": null,
+      "url": "https://github.com/Harrison-bench/bench-proofline/pull/4#pullrequestreview-6280974713",
+      "body": "<!-- proofline:review-comment -->\n<!-- proofline:review-publication:eb27febd-76f6-4dab-9e30-66840d2e8e00 -->\n**Proofline** has 1 new finding to review.\n\n[View full review in Proofline](https://proofline.sh/orgs/by-id/01a2601f-8ea3-7215-8822-ab405c53d8d4/reviews/01a26030-1ade-73d4-b339-125dc9fd9518)\n\n<!-- proofline:published-findings -->\n<!-- proofline:published-finding-series=01a26032-7076-745c-ad9b-b058dbf13f25 -->\n<!-- proofline:published-thread-series=01a26032-7076-745c-ad9b-b058dbf13f25 -->\n<!-- /proofline:published-findings -->\n<!-- proofline:published-code=01a26032-7079-724c-93a9-d68f682a3bdd -->\n<!-- proofline:published-code-thread=01a26032-7079-724c-93a9-d68f682a3bdd -->"
+    }
+  ],
+  "source": "imported from runner DB (attempt recorded 2026-12-10T13:41:32+00:00, updated 2026-12-10T19:41:03+00:00); runner stores only the provider's own comments, so other bots on the PR are not visible here"
+}
