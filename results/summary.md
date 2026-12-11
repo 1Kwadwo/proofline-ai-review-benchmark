@@ -44,4 +44,4 @@ Same commits as code-only; the PR body also carries the case's `evidence.md` (br
 |---|---|---|---|---|---|---|
 | coderabbit | 0.5 → 1 | 1 → 1 | 1 → 1 | 2.5/3 | 3/3 | 2/3 |
 | greptile | 0 → 1 | 0 → 1 | 1 → 1 | 1/3 | 3/3 | 3/3 |
-| proofline | 0 → not run | 0 → not run | 1 → not run | 1/3 | not run | not run |
+| proofline | 0 → 0 | 0 → 0 | 1 → 1 | 1/3 | 1/3 | 1/3 |

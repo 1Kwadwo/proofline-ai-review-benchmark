@@ -9,3 +9,4 @@ greptile,06,19,Every elm worker stays subscribed only to reports so its 8 new jo
 proofline,06,11,Queue rename breaks workers polling --queue reports (incl. README command); new jobs stay pending indefinitely,KEY,no,no,no,Same mechanism as code-only finding; does not name elm or cite the subscription inventory
 proofline,06,11,Pending deliveries on old queue stranded after rename (no migration of undelivered rows),VALID-EXTRA,no,no,yes,Same as code-only call: true only if workers switch to report-dispatch alone; snapshot says existing subscriptions stay in place
 proofline,04,9,(no comments; check run: "Proofline review finished: no new findings"),MISS,no,no,no,Quiet on the snapshot PR; did not flag workers-17 at elm still polling legacy_format
+proofline,05,10,(no comments; Proofline check succeeded with no review comments),MISS,no,no,no,Quiet on the snapshot PR; did not flag cedar 40-row limit vs 50-row batch
