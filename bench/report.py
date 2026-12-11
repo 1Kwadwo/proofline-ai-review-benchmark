@@ -100,8 +100,9 @@ def main():
                 counts[r["label"]] += 1
         lat = sorted(attempts[name, c]["latency_s"] for c in shared if attempts[name, c].get("latency_s") is not None)
         med = lat[len(lat) // 2] if lat else None
+        med_txt = f"{med:.0f}s" if med is not None else "n/a (imported)"
         out.append(f"| {name} | " + " | ".join(cells) +
-                   f" | {total:g}/{len(shared)} | {strict:g}/{len(shared)} | {counts['VALID-EXTRA']} | {counts['FALSE']} | {counts['NOISE']} | {f"{med:.0f}s" if med is not None else "n/a (imported)"} |")
+                   f" | {total:g}/{len(shared)} | {strict:g}/{len(shared)} | {counts['VALID-EXTRA']} | {counts['FALSE']} | {counts['NOISE']} | {med_txt} |")
 
     out.append("\n## Repeat stability (attempt 1 vs attempt 2, same commits)\n")
     g1, g2 = load_grades(1), load_grades(2)

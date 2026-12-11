@@ -56,9 +56,9 @@ Denominators: 3 providers, 8 distinct cases, 24 completed provider–case pairs,
 
 Proofline ran in a separate organisation (`Harrison-bench/bench-proofline`, 13:31–13:53Z on 2026-12-10), with the app installed only there and before any other reviewer had run. Its raw comments come from the runner DB. It stayed quiet on 05 and 08 (no comment and no review), which is why those rows have no events.
 
-- Both providers caught the three plain code defects: 01 (tied `scheduled_at` cursor skips rows), 02 (unquoted CSV) and 03 (final partial batch dropped).
-- Both stayed correctly quiet on the clean changes 07 and 08.
-- Neither flagged 04 (dropping a column that the `workers-17` revision still polls) as a blocking issue. That case needs deployment knowledge, so the snapshot condition is the real test.
+- All three providers caught the three plain code defects: 01 (tied `scheduled_at` cursor skips rows), 02 (unquoted CSV) and 03 (final partial batch dropped).
+- None made a false claim on the clean changes 07 and 08. Greptile said nothing on either. CodeRabbit and Proofline each flagged a real, pre-existing race in 07's `migrate()` (two processes creating the same index), which `bench/verify_claims.py` confirms, so it counts as a valid extra rather than a false alarm.
+- None flagged 04 (dropping a column that the `workers-17` revision still polls) as a blocking issue. That case needs deployment knowledge, so the snapshot condition is the real test.
 - 05 is the disputed call (below).
 - **Proofline** found the same three plain bugs. On 06 it was the only one to say outright that *existing workers* polling `reports` stop delivering, rather than framing it as a README fix. It raised the most verified extras with no false claims and no noise. Like the others, it missed 04's real risk (old workers still reading `legacy_format`) and 05's receiver limit.
 
