@@ -112,7 +112,7 @@ One revision traced from GitHub to a verified invocation in my AWS account, then
 | Deploy | `aws/deploy.py deploy`: "Deployed 493fcd1… to ai-review-bench in eu-north-1." Lambda `ai-review-bench`, python3.12, modified 2026-12-11T14:31:36Z, CodeSha256 `gJ2gztDX…R5R0=`. |
 | Verified invocation | `aws/deploy.py verify`: commit `493fcd1`, request id `b5120c2e-c189-43f7-b223-899b54277750`, "Weekly orders", 1 delivered this run, receipt at 101, summary 1 delivered / 0 pending. |
 | Independent check | CloudWatch log for that request id: START / END / REPORT, 5.55 ms, billed 96 ms, 128 MB, 39 MB used. |
-| Teardown | `aws/deploy.py delete`: "Removed ai-review-bench from eu-north-1." Roles stack deleted. |
+| Teardown | `aws/deploy.py delete`: "Removed ai-review-bench from eu-north-1." Roles stack `ai-review-bench-github` deleted and waited on. A second `delete` confirms "ai-review-bench is absent in eu-north-1." |
 
 **Live vs snapshot facts.** Only the receipt above (one report delivered by one worker on the deployed commit) comes from the live deployment. The site inventories used in cases 04–06 (elm running `workers-17`, cedar's 40-row archive limit, queue subscriptions) come from the supplied case snapshots, not from this deployment. The benchmark scores in this report are code-only and did not use either.
 
