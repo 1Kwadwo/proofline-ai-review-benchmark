@@ -290,3 +290,17 @@ class BenchmarkHarnessTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_signed_action_links_are_not_persisted(tmp_path):
+    from benchmark.state import BenchmarkStore
+
+    store = BenchmarkStore(tmp_path / "s.db")
+    url = "https://app.greptile.com/api/retrigger?id=1&amp;sig=deadbeef1234"
+    store.upsert_attempt(
+        run_id="r", provider_id="greptile", case_id="01", context_condition="code_only",
+        repo="o/r", status="completed", raw_comments=[{"body": f'<a href="{url}">Retrigger</a>'}],
+    )
+    raw = store.conn.execute("select raw_comments_json from attempts").fetchone()[0]
+    assert "deadbeef1234" not in raw
+    assert "sig=REDACTED" in raw

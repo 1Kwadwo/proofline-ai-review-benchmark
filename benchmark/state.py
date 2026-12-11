@@ -1,12 +1,22 @@
 """SQLite-backed state store for resumable benchmark runs."""
 
 import json
+import re
 import sqlite3
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
 TERMINAL_STATUSES = ("completed", "quota_exceeded", "error", "timeout")
+
+# Bots can embed signed action links (e.g. Greptile's retrigger URL) that work
+# for anyone holding them. Never persist the signature.
+_SIGNED = re.compile(r"([?&](?:amp;)?(?:sig|signature|token)=)[A-Za-z0-9%._~-]+")
+
+
+def redact_signed_links(text: str) -> str:
+    """Replace the signature in signed action URLs with REDACTED."""
+    return _SIGNED.sub(r"\1REDACTED", text)
 
 
 def utc_now() -> str:
@@ -120,7 +130,7 @@ class BenchmarkStore:
     ) -> None:
         """Insert or update an attempt so interrupted runs can resume cleanly."""
         now = utc_now()
-        raw_json = json.dumps(raw_comments) if raw_comments is not None else None
+        raw_json = redact_signed_links(json.dumps(raw_comments)) if raw_comments is not None else None
         with self.conn:
             self.conn.execute(
                 """
