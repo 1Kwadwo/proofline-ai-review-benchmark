@@ -105,7 +105,7 @@ One revision traced from GitHub to a verified invocation in my AWS account, then
 
 | Step | Evidence |
 |---|---|
-| Revision | `main` at [`493fcd1`](https://github.com/1Kwadwo/proofline-ai-review-benchmark/commit/493fcd117275ac7c021b66127220d0478cb8e932). The app files (`reports.py`, `migrations/`, `aws/`) are identical on `benchmark-harness`, so this is the code the reviewers saw as `pilot/base`'s app. |
+| Revision | `main` at [`493fcd1`](https://github.com/1Kwadwo/proofline-ai-review-benchmark/commit/493fcd117275ac7c021b66127220d0478cb8e932). The app files (`reports.py`, `migrations/`, `aws/`) are identical on `benchmark-harness`. The review cases' patches were not deployed; this traces the starter's own revision, as the README asks. |
 | Package + local smoke | `aws/deploy.py package` then `smoke`: commit `493fcd1`, request id `local-smoke`, 1 delivered, 0 pending. |
 | CI | **Not run.** Every GitHub Actions job on this account fails at startup with "recent account payments have failed", so the PR checks and the `aws.yml` workflow could not run. I deployed from AWS CloudShell instead, using the same `aws/deploy.py` the workflow calls. There is no workflow link. |
 | Roles | `aws/github-roles.yaml` deployed as stack `ai-review-bench-github` in `eu-north-1` (runtime role passed to Lambda). |
