@@ -5,6 +5,10 @@ interrupted run is recovered by running it again. Nothing is graded here.
 
     python3 bench/collect.py                 # all providers
     python3 bench/collect.py proofline       # one provider
+
+PRs from pilot/NN are the code-only condition. PRs from snap/NN carry the
+case's evidence.md in the body (deployment snapshot) and are written to
+NN.snapshot.json with context "with-snapshot".
 """
 
 import json
@@ -64,11 +68,14 @@ def events_for(repo, number):
     return sorted(events, key=lambda e: e["at"] or "")
 
 
-def find_prs(repo):
+CONTEXTS = {"pilot": "code-only", "snap": "with-snapshot"}
+
+
+def find_prs(repo, prefix="pilot"):
     prs = paged(f"repos/{repo}/pulls?state=all")
     by_case = {}
     for pr in prs:
-        m = re.fullmatch(r"pilot/(\d\d)", pr["head"]["ref"])
+        m = re.fullmatch(prefix + r"/(\d\d)", pr["head"]["ref"])
         if m:
             # Keep the earliest PR per case; later ones are repeats.
             by_case.setdefault(m.group(1), []).append(pr)
@@ -86,13 +93,16 @@ def classify(own, foreign):
     return "completed"
 
 
-def collect(name, provider):
+def collect(name, provider, prefix="pilot"):
     out_dir = RAW / name
     out_dir.mkdir(parents=True, exist_ok=True)
     repo = repo_for(CONFIG, name)
-    prs = find_prs(repo)
+    prs = find_prs(repo, prefix)
+    context = CONTEXTS[prefix]
     rows = []
     for case in CONFIG["cases"]:
+        if prefix == "snap" and case not in prs:
+            continue
         if case not in prs:
             rows.append({"provider": name, "case": case, "status": "unattempted"})
             continue
@@ -107,14 +117,14 @@ def collect(name, provider):
                 "title": pr["title"], "opened_at": pr["created_at"],
                 "base_ref": pr["base"]["ref"], "base_sha": pr["base"]["sha"],
                 "head_ref": pr["head"]["ref"], "head_sha": pr["head"]["sha"],
-                "trigger": provider["trigger"], "context": "code-only",
+                "trigger": provider["trigger"], "context": context,
                 "status": classify(own, foreign),
                 "first_response_at": first,
                 "latency_s": (ts(first) - ts(pr["created_at"])).total_seconds() if first else None,
                 "foreign_bots": foreign,
                 "events": events,
             }
-            suffix = "" if attempt == 1 else f".repeat{attempt}"
+            suffix = ("" if prefix == "pilot" else ".snapshot") + ("" if attempt == 1 else f".repeat{attempt}")
             for e in record["events"]:
                 e["body"] = redact(e.get("body"))
             (out_dir / f"{case}{suffix}.json").write_text(json.dumps(record, indent=2) + "\n")
@@ -128,8 +138,9 @@ def main(argv):
         if CONFIG["providers"][name].get("source") == "runner-db":
             print(f"{name}: imported from the runner DB, run bench/import_runner_db.py {name}")
             continue
-        for row in collect(name, CONFIG["providers"][name]):
-            print(json.dumps(row))
+        for prefix in CONTEXTS:
+            for row in collect(name, CONFIG["providers"][name], prefix):
+                print(json.dumps(row))
 
 
 if __name__ == "__main__":

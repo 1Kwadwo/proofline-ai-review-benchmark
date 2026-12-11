@@ -47,3 +47,8 @@ Duplicates of the same claim are labelled once.
 `bench/blind.py` writes the first-pass claims with provider names and bot boilerplate removed,
 in shuffled order, so the grader labels claims without knowing the reviewer.
 Ambiguous calls are marked and checked by a second reader.
+
+## Snapshot condition (added 2026-12-11, after the code-only grading)
+Cases 04–06 rerun with the case's `evidence.md` appended to the PR body.
+The key and labels above apply unchanged. For information only, each KEY claim also
+records whether it names the affected site/revision and cites the snapshot evidence.

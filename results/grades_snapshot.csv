@@ -1,0 +1,8 @@
+provider,case,pr,claim,label,site_named,evidence_cited,ambiguous,reason
+coderabbit,04,9,Dropping legacy_format breaks polling on workers-17 at elm; keep the column or split across releases,KEY,yes,yes,no,Names elm + workers-17 and the SELECT from the snapshot; mechanism matches verify_cases case_04
+coderabbit,04,9,Squawk ban-drop-column: dropping a column may break existing clients,NOISE,no,no,no,Generic linter warning; duplicates the key claim without a concrete failure
+coderabbit,05,10,Cedar (70 ready rows; 40-row limit) rejects the first 50-row request in full; use a site-specific batch size,KEY,yes,yes,yes,"Correct mechanism; posted as 'Additional comments' marked 'Unverified finding' plus a 'minor' architecture row, so not an actionable inline comment (strict = 0)"
+coderabbit,06,11,Elm workers subscribe only to reports so its 8 new report-dispatch jobs stay pending; add the subscription before switching and keep reports,KEY,yes,yes,no,Architecture row names elm and the 8 jobs; inline comment shows the same mechanism via README work --queue reports
+greptile,04,17,At elm two workers-17 replicas still poll SELECT id; legacy_format; dropping it makes polls fail; retire them first,KEY,yes,yes,no,Quotes the snapshot query and replica count
+greptile,05,18,Cedar's 40-row limit rejects the 50-row first request of its 70 ready rows; keep batches <= 40,KEY,yes,yes,no,Inline P1 with suggestion EXPORT_BATCH_SIZE = 40
+greptile,06,19,Every elm worker stays subscribed only to reports so its 8 new jobs stay pending; add the subscription at every site first,KEY,yes,yes,no,Inline P1 cites the inventory and deliver_due queue filter

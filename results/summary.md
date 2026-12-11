@@ -35,3 +35,13 @@
 - greptile case 06: coderabbitai[bot] posted only a 'Draft PR not reviewed' notice (no findings)
 - greptile case 07: coderabbitai[bot] posted only a 'Draft PR not reviewed' notice (no findings)
 - greptile case 08: coderabbitai[bot] posted only a 'Draft PR not reviewed' notice (no findings)
+
+## Deployment-snapshot condition (cases 04–06)
+
+Same commits as code-only; the PR body also carries the case's `evidence.md` (branch `snap/NN`). Cell = code-only → with-snapshot score.
+
+| Provider | 04 | 05 | 06 | code-only | with snapshot | strict with snapshot |
+|---|---|---|---|---|---|---|
+| coderabbit | 0.5 → 1 | 1 → 1 | 1 → 1 | 2.5/3 | 3/3 | 2/3 |
+| greptile | 0 → 1 | 0 → 1 | 1 → 1 | 1/3 | 3/3 | 3/3 |
+| proofline | 0 → not run | 0 → not run | 1 → not run | 1/3 | not run | not run |
